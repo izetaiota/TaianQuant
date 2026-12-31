@@ -16,7 +16,7 @@
       <div v-if="loading && !news.length" class="nw-loading">加载中…</div>
       <article v-for="n in news" :key="n.id" class="nw-item" :class="{ tagged: tagOf(n), fresh: newIds.has(n.id) }">
         <div class="nw-meta">
-          <span class="nw-date">{{ n.news_date }}</span>
+          <span class="nw-date">{{ n.time || n.news_date }}</span>
           <span v-if="tagOf(n)" class="nw-tag" :style="tagStyle(tagOf(n)!)">{{ tagOf(n) }}</span>
           <span v-if="newIds.has(n.id)" class="nw-new">NEW</span>
           <span v-if="n.seq != null" class="nw-seq">#{{ n.seq }}</span>
@@ -43,7 +43,7 @@
 
 <script setup lang="ts">
 import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { fetchCctvList } from '@/api/news'
+import { api } from '../lib/api'
 import CockpitPanel from '../components/CockpitPanel.vue'
 import { POLL } from '../lib/intervals'
 
@@ -52,8 +52,8 @@ const news = ref<any[]>([])
 const loading = ref(false)
 const listRef = ref<HTMLElement | null>(null)
 const autoScroll = ref(true)
-const newIds = ref<Set<number>>(new Set())
-const seen = new Set<number>()
+const newIds = ref<Set<string | number>>(new Set())
+const seen = new Set<string | number>()
 
 const CHAIN_KW: Record<string, string> = {
   半导体: '#22d3ee', 芯片: '#22d3ee', 算力: '#22d3ee', AI: '#22d3ee', 人工智能: '#22d3ee',
@@ -81,8 +81,7 @@ const aiNotes = [
 async function load() {
   loading.value = true
   try {
-    const res = (await fetchCctvList({ page: 1, page_size: 40 }, false)) as unknown as any
-    const items = Array.isArray(res?.items) ? res.items : (Array.isArray(res) ? res : [])
+    const items = await api.news(40)
     // 首次加载只建立“已读”基线，不打 NEW；后续轮询出现的新 id 才标记 NEW 并置顶滚动
     const fresh = items.filter((it: any) => it?.id != null && !seen.has(it.id)).map((it: any) => it.id)
     if (seen.size > 0 && fresh.length) {
