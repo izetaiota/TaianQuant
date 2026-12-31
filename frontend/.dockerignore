@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-ssr
+coverage
+.cache
+.temp
+*.local
+.env
+.env.*
+!.env.production
+.git
+.DS_Store

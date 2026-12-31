@@ -50,7 +50,8 @@ COPY --chown=appuser:appuser alembic.ini ./
 COPY --chown=appuser:appuser alembic ./alembic
 COPY --chown=appuser:appuser app ./app
 
-RUN mkdir -p /app/app/static/uploads && chown -R appuser:appuser /app/app/static/uploads
+RUN mkdir -p /app/app/static/uploads /app/app/media/douyin /app/app/data /app/data/exports /app/runtime /app/logs \
+    && chown -R appuser:appuser /app/app/static/uploads /app/app/media /app/app/data /app/data /app/runtime /app/logs
 
 USER appuser
 EXPOSE 8000
