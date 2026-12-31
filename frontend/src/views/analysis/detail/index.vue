@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Loading, SuccessFilled, CircleCloseFilled } from '@element-plus/icons-vue'
 import { fetchAnalysisTaskDetail, fetchAnalysisTasks, pollTaskProgress, exportAnalysisHtml, AnalysisTaskDetail } from '@/api/analysis'
@@ -333,7 +333,7 @@ function buildMarkdown(): string {
   const depth = { quick: '快速', standard: '标准', deep: '深度' }[t.analysis_depth] || t.analysis_depth
   const recs = t.result?.recommendation || '—'
   let md = `# ${t.stock_name}（${t.ts_code}）AI 智能分析报告\n\n`
-  md += `> 分析深度：${depth}　　提交时间：${fmtDt(t.created_at)}　　完成时间：${fmtDt(t.finished_at)}\n\n`
+  md += `> 分析深度：${depth} | 提交时间：${fmtDt(t.created_at)} | 完成时间：${fmtDt(t.finished_at)}\n\n`
   md += `---\n\n`
   md += `## 研究总监综合结论\n\n**投资建议：${recs}**\n\n`
   md += (t.result?.final_report || '') + '\n\n---\n\n'
@@ -399,7 +399,7 @@ function downloadPdf() {
   @media print{body{padding:20px} h2{break-before:avoid} .section{break-before:page}}
 </style></head><body>
 <h1>${t.stock_name}（${t.ts_code}）AI 智能分析报告</h1>
-<p class="meta">分析深度：${depth}　　提交时间：${fmtDt(t.created_at)}　　完成时间：${fmtDt(t.finished_at)}</p>
+<p class="meta">分析深度：${depth} &nbsp;|&nbsp; 提交时间：${fmtDt(t.created_at)} &nbsp;|&nbsp; 完成时间：${fmtDt(t.finished_at)}</p>
 <h2>研究总监综合结论</h2>
 <div class="rec">${rec}</div>
 <div>${mdToHtml(t.result?.final_report || '')}</div>

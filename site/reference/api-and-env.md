@@ -28,7 +28,9 @@ Interactive OpenAPI documentation is available at `http://localhost:8000/docs`.
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | RabbitMQ credentials | `taianquant` / `taianquant123` |
 | `JWT_SECRET_KEY` | JWT signing key (must override in production) | Placeholder default |
 | `FIELD_ENCRYPTION_KEY` | Fernet key for DB-stored secrets (LLM keys, webhooks) | Falls back to `JWT_SECRET_KEY` if empty |
-| `INIT_ADMIN_PASSWORD` | Bootstrap password for superuser `zetaiota` | Random password logged at startup |
+| `INIT_ADMIN_USERNAME` | Initial superuser username on empty DB | `admin` |
+| `INIT_ADMIN_PASSWORD` | Bootstrap password for initial superuser | Random password logged at startup |
+| `API_PORT` / `WEB_PORT` | Host ports for full-stack Docker Compose (`--profile full`) | `8000` / `8080` |
 | `CORS_ORIGINS` | Allowed frontend origins (comma-separated) | `http://localhost:5173,...,http://localhost:3006,...` |
 
 ## Testing Offline

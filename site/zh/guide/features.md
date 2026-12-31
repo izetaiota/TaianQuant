@@ -29,3 +29,8 @@
 - **市场情绪**：0–100 综合打分（热度 35% + 赚钱效应 40% + 结构 25%），自动判定冰点 / 修复 / 升温 / 高潮 / 回落 / 退潮阶段。
 - **监控评估**：盘后扫描自选与持仓标的，涵盖 20 项信号、9 项阈值规则与一票否决硬闸门，并统计信号在本地历史上的胜率。
 - **持仓巡检与复盘抽屉**：四维持仓体检（状态 45% + 抗风险 25% + 分散度 20% + 风格 10%）、A 股国债逆回购日历提醒，以及串联盘前 7 要素计划与盘后三本账 + `4+4` 归因复盘抽屉。
+
+## 外部集成与浏览器扩展
+
+- **只读 MCP 服务端（`./venv/bin/python -m app.mcp_server`）**：通过 stdio 暴露 14 个只读投研工具（`search_stocks`、`get_stock_daily`、`get_market_emotion_latest`、`get_backtest_result`、`get_latest_stock_analysis`、`get_stock_evidence_pack`、`get_paper_account_shadow` 等），供 Claude Desktop / Cursor / Antigravity 等 AI 客户端调用。
+- **Chrome 抖音采集扩展（`extension/`）**：MV3 浏览器扩展，支持弹窗登录 TaianQuant 并将当前抖音视频链接一键提交到 `/api/v1/news/submit` 进行后台解析。

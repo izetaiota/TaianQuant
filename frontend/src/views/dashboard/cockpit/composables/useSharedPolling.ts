@@ -1,6 +1,6 @@
 // 同 key 共享轮询
 // 同一 key 的多个组件共享一个定时器 + 数据快照；最后一个订阅者卸载时停止循环
-import { shallowRef, onMounted, onBeforeUnmount, type Ref } from 'vue'
+import { shallowRef, onMounted, onBeforeUnmount } from 'vue'
 
 interface Channel<T> {
   data: T | null

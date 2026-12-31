@@ -28,7 +28,9 @@
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | RabbitMQ 账号与密码 | `taianquant` / `taianquant123` |
 | `JWT_SECRET_KEY` | JWT 签名密钥（公网部署必改） | 占位默认值 |
 | `FIELD_ENCRYPTION_KEY` | 配置中心敏感字段 Fernet 加密密钥（公网部署必改） | 留空降级使用 `JWT_SECRET_KEY` |
+| `INIT_ADMIN_USERNAME` | 空库首次初始化的超级管理员用户名 | `admin` |
 | `INIT_ADMIN_PASSWORD` | 首次启动自动创建超级管理员的初始密码 | 留空随机生成并输出到日志 |
+| `API_PORT` / `WEB_PORT` | 全栈 Docker Compose（`--profile full`）宿主机映射端口 | `8000` / `8080` |
 | `CORS_ORIGINS` | 允许跨域访问的前端 Origin（逗号分隔） | `http://localhost:5173,...,http://localhost:3006,...` |
 
 ## 离线测试命令

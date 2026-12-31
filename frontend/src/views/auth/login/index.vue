@@ -138,8 +138,8 @@
   const formRef = ref<FormInstance>()
 
   const formData = reactive({
-    username: 'zetaiota',
-    password: '123456',
+    username: '',
+    password: '',
     rememberPassword: false
   })
 

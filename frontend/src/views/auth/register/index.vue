@@ -101,10 +101,8 @@
   const USERNAME_MIN_LENGTH = 3
   const USERNAME_MAX_LENGTH = 20
   const PASSWORD_MIN_LENGTH = 6
-  const REDIRECT_DELAY = 1000
 
   const { t, locale } = useI18n()
-  const router = useRouter()
   const formRef = ref<FormInstance>()
 
   const loading = ref(false)
@@ -206,15 +204,6 @@
     } finally {
       loading.value = false
     }
-  }
-
-  /**
-   * 跳转到登录页面
-   */
-  const toLogin = () => {
-    setTimeout(() => {
-      router.push({ name: 'Login' })
-    }, REDIRECT_DELAY)
   }
 </script>
 

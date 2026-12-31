@@ -96,6 +96,7 @@ class Settings(BaseSettings):
     JWT_ACCESS_EXPIRE_MINUTES: int = 60
     JWT_REFRESH_EXPIRE_DAYS: int = 7
     FIELD_ENCRYPTION_KEY: str = ""  # 独立字段加密密钥；留空时兼容降级到 JWT_SECRET_KEY
+    INIT_ADMIN_USERNAME: str = "admin"  # 首次初始化超级管理员用户名
     INIT_ADMIN_PASSWORD: str = ""   # 首次初始化管理员密码；留空时随机生成并打印日志
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3006,http://127.0.0.1:3006"
 

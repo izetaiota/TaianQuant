@@ -669,7 +669,15 @@ class RbacAndMenuApiTest(unittest.TestCase):
 
         app.dependency_overrides[get_db] = _override_login_db
         fake_candidate = SimpleNamespace(id=7, username="bob")
+
+        async def _fake_get_redis():
+            class _FakeRedis:
+                async def eval(self, *args, **kwargs):
+                    return 1
+            return _FakeRedis()
+
         with (
+            patch("app.services.cache_service.get_redis", side_effect=_fake_get_redis),
             patch("app.routers.auth.authenticate", return_value=None),
             patch("app.routers.auth.get_user_by_username", return_value=fake_candidate),
         ):

@@ -173,9 +173,17 @@ pnpm dev
 ```
 
 前端默认地址：`http://localhost:5173`（可在 `frontend/.env.development` 中通过 `VITE_PORT` 自定义端口，默认 `CORS_ORIGINS` 已同时放行 `5173` 与 `3006`）。
-首次启动会自动初始化超级管理员账号 `zetaiota`：
+首次启动（当库中尚无超级管理员时）会自动初始化管理员账号 `INIT_ADMIN_USERNAME`（默认为 `admin`）：
 - 若在 `.env` 配置了 `INIT_ADMIN_PASSWORD`，则使用该密码；
 - 若留空，后端启动时会随机生成临时密码并打印在终端日志中，请登录后及时修改。
+
+### 6. 可选扩展（只读 MCP 服务端与 Chrome 采集扩展）
+
+- **只读 MCP 服务端（`app/mcp_server.py`）**：通过 stdio 暴露 14 个只读投研工具（`search_stocks`、`get_stock_daily`、`get_market_emotion_latest`、`get_backtest_result`、`get_latest_stock_analysis`、`get_stock_evidence_pack`、`get_paper_account_shadow` 等），可直接接入 Claude Desktop / Cursor / Antigravity 等客户端：
+  ```sh
+  ./venv/bin/python -m app.mcp_server
+  ```
+- **Chrome 抖音采集扩展（`extension/`）**：在 Chrome 扩展管理页加载已解压的 `extension/` 目录，在弹窗中登录 TaianQuant 账号后，即可一键将抖音视频提交至 `/api/v1/news/submit` 进行 AI 摘要与舆情分析。
 
 ---
 
@@ -385,7 +393,9 @@ TaianQuant/
 │   ├── .env.development         # 开发环境变量（代理到 localhost:8000）
 │   └── vite.config.ts
 ├── alembic/                     # 数据库版本迁移
-├── docker-compose.yml           # 本地中间件一键编排（TimescaleDB / Redis / RabbitMQ）
+├── extension/                   # Chrome MV3 扩展（抖音视频一键提交）
+├── Dockerfile                   # 后端与 Celery 镜像（Python 3.11 + TA-Lib）
+├── docker-compose.yml           # 本地中间件及全栈编排（--profile full）
 ├── LICENSE                      # MIT 开源协议
 ├── requirements.txt
 └── .env.example                 # 环境变量模板
@@ -407,7 +417,9 @@ TaianQuant/
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | RabbitMQ 账号与密码 | `taianquant` / `taianquant123` |
 | `JWT_SECRET_KEY` | JWT 签名密钥（公网部署必改） | 占位默认值 |
 | `FIELD_ENCRYPTION_KEY` | 配置中心敏感字段 Fernet 加密密钥（公网部署必改） | 留空降级使用 `JWT_SECRET_KEY` |
+| `INIT_ADMIN_USERNAME` | 空库首次启动初始化的超级管理员用户名 | `admin` |
 | `INIT_ADMIN_PASSWORD` | 首次启动自动创建超级管理员的初始密码 | 留空随机生成并输出到日志 |
+| `API_PORT` / `WEB_PORT` | 全栈 Docker Compose（`--profile full`）宿主机映射端口 | `8000` / `8080` |
 | `CORS_ORIGINS` | 允许跨域访问的前端 Origin（逗号分隔） | `http://localhost:5173,...,http://localhost:3006,...` |
 
 ---

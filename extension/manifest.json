@@ -7,7 +7,9 @@
   "host_permissions": [
     "https://www.douyin.com/*",
     "https://v.douyin.com/*",
-    "https://www.iesdouyin.com/*"
+    "https://www.iesdouyin.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "action": {
     "default_popup": "popup.html",

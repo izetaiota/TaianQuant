@@ -100,7 +100,7 @@ services:
       RABBITMQ_PORT: 5672
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
       timescaledb:
         condition: service_healthy
       redis:
@@ -128,7 +128,7 @@ services:
       RABBITMQ_PORT: 5672
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
 

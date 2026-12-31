@@ -173,9 +173,17 @@ pnpm dev
 ```
 
 Default frontend URL: `http://localhost:5173` (customizable via `VITE_PORT` in `frontend/.env.development`; default `CORS_ORIGINS` allows both `5173` and `3006`).
-On first startup, the backend initializes superuser `zetaiota`:
+On first startup (when no superuser exists), the backend initializes superuser `INIT_ADMIN_USERNAME` (default `admin`):
 - If `INIT_ADMIN_PASSWORD` is set in `.env`, that password is used.
 - Otherwise, a random temporary password is generated and printed in the startup logs—log in and change it immediately.
+
+### 6. Optional Integrations (MCP Server & Chrome Extension)
+
+- **Read-only MCP Server (`app/mcp_server.py`)**: Exposes 14 read-only JSON-RPC 2.0 tools over stdio (`search_stocks`, `get_stock_daily`, `get_market_emotion_latest`, `get_backtest_result`, `get_latest_stock_analysis`, `get_stock_evidence_pack`, `get_paper_account_shadow`, etc.) for external AI clients (Claude Desktop / Cursor / Antigravity):
+  ```sh
+  ./venv/bin/python -m app.mcp_server
+  ```
+- **Chrome Douyin Collector (`extension/`)**: Load `extension/` as an unpacked extension in Chrome (`chrome://extensions`), sign in via the popup with your TaianQuant account, and submit Douyin URLs directly to `/api/v1/news/submit`.
 
 ---
 
@@ -351,7 +359,9 @@ TaianQuant/
 │   ├── .env.development         # Dev proxy config (proxies /api to localhost:8000)
 │   └── vite.config.ts
 ├── alembic/                     # Database migrations
-├── docker-compose.yml           # Local TimescaleDB / Redis / RabbitMQ stack
+├── extension/                   # Chrome MV3 extension (Douyin URL submission)
+├── Dockerfile                   # Backend API & Celery image (Python 3.11 + TA-Lib)
+├── docker-compose.yml           # Local infra & full-stack compose (--profile full)
 ├── LICENSE                      # MIT License
 ├── requirements.txt
 └── .env.example                 # Environment variable template
@@ -373,7 +383,9 @@ See [.env.example](.env.example) for the full template:
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | RabbitMQ credentials | `taianquant` / `taianquant123` |
 | `JWT_SECRET_KEY` | JWT signing secret (must change in production) | Placeholder default |
 | `FIELD_ENCRYPTION_KEY` | Fernet key for encrypted DB secrets (must change in production) | Falls back to `JWT_SECRET_KEY` if empty |
-| `INIT_ADMIN_PASSWORD` | Initial password for bootstrap superuser `zetaiota` | Random password logged at startup if empty |
+| `INIT_ADMIN_USERNAME` | Initial superuser username created on empty DB | `admin` |
+| `INIT_ADMIN_PASSWORD` | Initial password for bootstrap superuser | Random password logged at startup if empty |
+| `API_PORT` / `WEB_PORT` | Host ports for full-stack Docker Compose (`--profile full`) | `8000` / `8080` |
 | `CORS_ORIGINS` | Allowed frontend origins (comma-separated) | `http://localhost:5173,...,http://localhost:3006,...` |
 
 ---

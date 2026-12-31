@@ -569,14 +569,6 @@
 
 
 
-  function focusFirstField() {
-
-    firstFieldRef.value?.focus()
-
-  }
-
-
-
   async function loadProfile() {
 
     const res = await fetchGetUserProfile()

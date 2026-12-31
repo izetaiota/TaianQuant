@@ -76,8 +76,8 @@ pnpm install
 pnpm dev
 ```
 
-浏览器访问 `http://localhost:5173`。
+浏览器访问 `http://localhost:5173`（若使用 `docker compose --profile full up -d --build` 全栈启动，则访问 `http://localhost:8080`）。
 
-系统首次启动会自动初始化超级管理员 `zetaiota`：
+系统首次启动（库中尚无超级管理员时）会自动初始化超级管理员 `INIT_ADMIN_USERNAME`（默认为 `admin`）：
 - 若 `.env` 中已设置 `INIT_ADMIN_PASSWORD`，则使用该密码；
 - 若留空，后端将随机生成临时密码并输出在启动日志中，请登录后及时修改。

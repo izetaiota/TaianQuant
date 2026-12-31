@@ -144,13 +144,6 @@
     ]
   }))
 
-  // 检测是否为移动设备
-  const isMobile = () => {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-      navigator.userAgent
-    )
-  }
-
   // 添加禁用控制台的函数
   const disableDevTools = () => {
     // 禁用右键菜单

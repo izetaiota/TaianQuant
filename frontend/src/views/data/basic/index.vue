@@ -134,7 +134,7 @@
               v-if="row.status === 'failed'"
               size="small"
               type="warning"
-              @click="handleRetry(row)"
+              @click="handleRetry()"
             >重试</el-button>
             <el-button
               v-if="row.status === 'failed'"
@@ -287,7 +287,7 @@
     }
   }
 
-  async function handleRetry(row: SyncLogItem) {
+  async function handleRetry() {
     if (!currentTask.value) return
     try {
       const res = (await triggerTask(currentTask.value.task_key)) as unknown as { task_id: string }

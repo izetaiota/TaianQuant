@@ -199,23 +199,27 @@ async def ensure_default_roles_and_user(db: AsyncSession) -> None:
         role_objects[code] = role
     await db.flush()
 
-    # 默认超级管理员（仅在不存在时创建；密码从环境变量读取，未配置则随机生成并打印）
-    existing = await db.execute(select(User).where(User.username == "zetaiota"))
-    if not existing.scalar_one_or_none():
-        import logging
-        import secrets
-        from app.core.config import settings
+    # 默认超级管理员（仅在系统尚无任何超级管理员时创建；用户名/密码从环境变量读取）
+    import logging
+    import secrets
+    from app.core.config import settings
 
+    admin_username = (settings.INIT_ADMIN_USERNAME or "admin").strip() or "admin"
+    existing = await db.execute(
+        select(User.id).where((User.username == admin_username) | (User.is_superuser == True)).limit(1)
+    )
+    if not existing.scalar_one_or_none():
         init_pwd = settings.INIT_ADMIN_PASSWORD or secrets.token_urlsafe(12)
         if not settings.INIT_ADMIN_PASSWORD:
             logging.getLogger(__name__).warning(
-                "首次初始化超级管理员 zetaiota，已生成临时随机密码: %s （请登录后立即修改，或在 .env 设置 INIT_ADMIN_PASSWORD）",
+                "首次初始化超级管理员 %s，已生成临时随机密码: %s （请登录后立即修改，或在 .env 设置 INIT_ADMIN_PASSWORD）",
+                admin_username,
                 init_pwd,
             )
         admin = User(
-            username="zetaiota",
+            username=admin_username,
             password_hash=hash_password(init_pwd),
-            email="zetaiota@taianquant.local",
+            email=f"{admin_username}@taianquant.local",
             nickname="泰安管理员",
             is_superuser=True,
             roles=[role_objects["R_SUPER"]],

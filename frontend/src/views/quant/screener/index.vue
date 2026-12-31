@@ -411,16 +411,14 @@
 
   function togglePreset(val: string) {
     const i = fs.presets.indexOf(val)
-    i >= 0 ? fs.presets.splice(i, 1) : fs.presets.push(val)
+    if (i >= 0) fs.presets.splice(i, 1)
+    else fs.presets.push(val)
   }
 
   function toggleCustomSignal(id: number) {
     const i = fs.custom_signal_ids.indexOf(id)
-    i >= 0 ? fs.custom_signal_ids.splice(i, 1) : fs.custom_signal_ids.push(id)
-  }
-
-  function step(v: number | null, delta: number): number {
-    return Math.round(((v ?? 0) + delta) * 1000) / 1000
+    if (i >= 0) fs.custom_signal_ids.splice(i, 1)
+    else fs.custom_signal_ids.push(id)
   }
 
   function resetFilters() {

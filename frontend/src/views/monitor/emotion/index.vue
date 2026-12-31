@@ -385,7 +385,7 @@
   }
 
   // ── 走势图 ────────────────────────────────────────────────────
-  const { chartRef: historyChartRef, initChart, updateChart, getAxisLineStyle, getSplitLineStyle, getAxisLabelStyle, getTooltipStyle } = useChart()
+  const { chartRef: historyChartRef, updateChart, getAxisLineStyle, getSplitLineStyle, getAxisLabelStyle, getTooltipStyle } = useChart()
   const chartOps = useChartOps()
 
   function renderHistory() {

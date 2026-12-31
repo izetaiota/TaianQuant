@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import CockpitPanel from '../components/CockpitPanel.vue'
 import { usePolling } from '../composables/usePolling'
 import { api, type Treasury, type TreasuryHistPoint } from '../lib/api'

@@ -29,3 +29,8 @@
 - **Market Emotion**: 0–100 score (`35% Heat + 40% Profit Effect + 25% Structure`) mapped across 6 cycle phases.
 - **Monitor Engine**: Watchlist & holding evaluation across 20 signals and 9 threshold rules, plus hard veto gates and historical signal hit-rate tracking.
 - **Portfolio Inspection & Review Drawer**: 4D portfolio scoring (`45% State + 25% Resilience + 20% Diversification + 10% Style`), A-share reverse-repo calendar alerts, pre-market 7-factor plans, and post-market 3-ledger + 4+4 structured reviews.
+
+## Integrations & Extensions
+
+- **Read-only MCP Server (`./venv/bin/python -m app.mcp_server`)**: Exposes 14 read-only JSON-RPC 2.0 tools over stdio (`search_stocks`, `get_stock_daily`, `get_market_emotion_latest`, `get_backtest_result`, `get_latest_stock_analysis`, `get_stock_evidence_pack`, `get_paper_account_shadow`, etc.) for external AI clients.
+- **Chrome Douyin Collector (`extension/`)**: Unpacked MV3 browser extension for authenticating with TaianQuant and submitting Douyin video URLs directly to `/api/v1/news/submit`.

@@ -76,8 +76,8 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:5173` (or `http://localhost:8080` when using `docker compose --profile full up -d --build`).
 
-On first boot, the backend creates the bootstrap superuser `zetaiota`:
+On first boot (when no superuser exists), the backend creates bootstrap superuser `INIT_ADMIN_USERNAME` (defaults to `admin`):
 - Uses `INIT_ADMIN_PASSWORD` from `.env` if set;
 - Otherwise generates a random temporary password and logs it to the terminal on startup.

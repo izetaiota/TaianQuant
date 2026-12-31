@@ -37,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import CockpitPanel from '../components/CockpitPanel.vue'
 import QuoteRow from '../components/QuoteRow.vue'
 import AsyncContent from '../components/AsyncContent.vue'

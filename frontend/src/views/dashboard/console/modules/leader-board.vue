@@ -455,11 +455,6 @@ function goAnalysis(row: LeaderItem) {
   })
 }
 
-const _HOLDER_KW: Record<string, string> = {
-  '基金': 'fund', '社会保障': 'social', '社保': 'social',
-  'QFII': 'qfii', '境外': 'qfii', '香港中央': 'qfii',
-  '证券公司': 'broker', '银行': 'broker', '信托': 'broker', '保险': 'broker',
-}
 function holderTypeLabel(type: string): string {
   if (!type) return '机构'
   for (const [kw, label] of Object.entries({ '基金': '基金', '社会保障': '社保', '社保': '社保', 'QFII': 'QFII', '境外': 'QFII', '香港中央': 'QFII', '证券公司': '券商', '银行': '银行', '信托': '信托', '保险': '险资' })) {
@@ -482,9 +477,6 @@ const fmtBig = (v: number) => {
 
 const colorCls = (v?: number | null) =>
   v == null ? '' : v > 0 ? 'is-up' : v < 0 ? 'is-down' : ''
-
-const fmt = (v?: number | null) =>
-  v == null ? '--' : v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const fmtPct = (v?: number | null) =>
   v == null ? '--' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%'
