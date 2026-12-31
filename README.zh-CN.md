@@ -4,7 +4,9 @@
 
 > 心态第一，技术第二 · 聚焦沪深北 A 股的研究、回测与盘后复盘平台
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Docs](https://img.shields.io/badge/Docs-VitePress-646cff.svg)](https://izetaiota.github.io/TaianQuant/zh/)
+
+> 项目在线文档源码位于 [`site/`](site/)（仓库公开后可通过 GitHub Pages 自动发布；本地预览：`cd site && pnpm install && pnpm dev`）。
 
 > [!WARNING]
 > **投资风险与合规免责声明**

@@ -4,7 +4,9 @@
 
 > Mindset first, technique second · A local-first A-share (SSE / SZSE / BSE) quantitative research, backtesting, and post-market review platform.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Docs](https://img.shields.io/badge/Docs-VitePress-646cff.svg)](https://izetaiota.github.io/TaianQuant/)
+
+> Documentation site source lives in [`site/`](site/) (auto-deployed via GitHub Pages once the repository is public; run locally with `cd site && pnpm install && pnpm dev`).
 
 > [!WARNING]
 > **Investment Risk & Compliance Disclaimer**

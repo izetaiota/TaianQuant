@@ -72,7 +72,8 @@ Thumbs.db
 !frontend/public/**/*.png
 !frontend/public/**/*.jpg
 !frontend/public/**/*.jpeg
-reference/
+!site/public/*.png
+/reference/
 image.png
 /tools/
 
@@ -80,3 +81,8 @@ image.png
 data/exports/
 /docs/
 /.agents/
+
+# VitePress 文档站构建产物
+site/node_modules/
+site/.vitepress/cache/
+site/.vitepress/dist/
