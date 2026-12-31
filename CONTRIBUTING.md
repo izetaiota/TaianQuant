@@ -33,10 +33,11 @@
 ./venv/bin/python -m ruff check app/ tests/
 ./venv/bin/python -m unittest discover -s tests -t .
 
-# 前端类型检查、构建与测试
+# 前端构建（同步生成 auto-import .d.ts）、类型检查、Lint 与测试
 cd frontend
-pnpm exec vue-tsc --noEmit
 pnpm exec vite build
+pnpm exec vue-tsc --noEmit
+pnpm run lint:code
 pnpm run test
 ```
 

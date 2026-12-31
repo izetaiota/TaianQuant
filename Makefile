@@ -1,6 +1,6 @@
 PYTHON ?= ./venv/bin/python
 
-.PHONY: api worker beat frontend migrate test test-frontend typecheck build
+.PHONY: api worker beat frontend mcp migrate test test-frontend typecheck lint-frontend build docs-dev docs-build docker-up docker-full docker-down
 
 api:
 	$(PYTHON) -m uvicorn app.main:app --reload
@@ -14,6 +14,9 @@ beat:
 frontend:
 	cd frontend && pnpm dev
 
+mcp:
+	$(PYTHON) -m app.mcp_server
+
 migrate:
 	$(PYTHON) -m alembic upgrade head
 
@@ -21,10 +24,28 @@ test:
 	$(PYTHON) -m unittest discover -s tests -t .
 
 test-frontend:
-	cd frontend && ./node_modules/.bin/tsx --test src/views/quant/ai-chat/utils/markdown.test.ts
+	cd frontend && pnpm run test
 
 typecheck:
-	cd frontend && ./node_modules/.bin/vue-tsc --noEmit
+	cd frontend && pnpm exec vue-tsc --noEmit
+
+lint-frontend:
+	cd frontend && pnpm run lint:code
 
 build:
-	cd frontend && ./node_modules/.bin/vue-tsc --noEmit && ./node_modules/.bin/vite build
+	cd frontend && pnpm run build
+
+docs-dev:
+	cd site && pnpm run dev
+
+docs-build:
+	cd site && pnpm run build
+
+docker-up:
+	docker compose up -d
+
+docker-full:
+	docker compose --profile full up -d --build
+
+docker-down:
+	docker compose --profile full down
