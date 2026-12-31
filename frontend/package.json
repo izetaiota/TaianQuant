@@ -12,6 +12,7 @@
     "test": "tsx --test src/views/quant/ai-chat/utils/markdown.test.ts",
     "serve": "vite preview",
     "lint": "eslint",
+    "lint:code": "eslint . --rule 'prettier/prettier: off' --quiet",
     "fix": "eslint --fix",
     "lint:prettier": "prettier --write \"**/*.{js,cjs,ts,json,tsx,css,less,scss,vue,html,md}\"",
     "lint:stylelint": "stylelint  \"**/*.{css,scss,vue}\" --fix",

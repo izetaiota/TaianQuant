@@ -65,7 +65,7 @@ jobs:
         run: pnpm exec vue-tsc --noEmit
 
       - name: Lint (logic & unused code)
-        run: pnpm exec eslint . --rule 'prettier/prettier: off' --quiet
+        run: pnpm run lint:code
 
       - name: Frontend unit tests
         run: pnpm run test
