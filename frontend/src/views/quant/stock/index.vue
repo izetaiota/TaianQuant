@@ -316,7 +316,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import * as echarts from 'echarts'
+import { echarts } from '@/plugins/echarts'
 import { init as kInit, dispose as kDispose, getOverlayClass, registerOverlay } from 'klinecharts'
 import type { Chart as KChart } from 'klinecharts'
 import { Search } from '@element-plus/icons-vue'

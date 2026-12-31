@@ -25,7 +25,7 @@
         </ElSelect>
       </ElFormItem>
       <ElFormItem v-if="dialogType === 'add'" label="初始密码" prop="password">
-        <ElInput v-model="formData.password" type="password" show-password placeholder="默认 123456" />
+        <ElInput v-model="formData.password" type="password" show-password placeholder="请输入 6-32 位初始密码" />
       </ElFormItem>
       <ElFormItem label="角色" prop="role">
         <ElSelect v-model="formData.role" multiple style="width: 100%" placeholder="请选择角色">
@@ -107,8 +107,7 @@
     role: [] as string[]
   })
 
-  // 表单验证规则
-  const rules: FormRules = {
+  const rules = computed<FormRules>(() => ({
     username: [
       { required: true, message: '请输入用户名', trigger: 'blur' },
       { min: 2, max: 20, message: '长度在 2 到 20 个字符', trigger: 'blur' }
@@ -116,9 +115,12 @@
     email: [{ type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }],
     phone: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }],
     gender: [{ required: true, message: '请选择性别', trigger: 'blur' }],
-    password: [{ min: 6, max: 32, message: '密码长度需在 6 到 32 位之间', trigger: 'blur' }],
+    password: [
+      { required: props.type === 'add', message: '请输入初始密码', trigger: 'blur' },
+      { min: 6, max: 32, message: '密码长度需在 6 到 32 位之间', trigger: 'blur' }
+    ],
     role: [{ required: true, message: '请选择角色', trigger: 'change' }]
-  }
+  }))
 
   /**
    * 初始化表单数据
@@ -177,9 +179,9 @@
         roleIds: formData.role
       }
       if (props.type === 'add') {
-        const pwd = formData.password.trim() || '123456'
+        const pwd = formData.password.trim()
         await fetchCreateUser({ ...payload, password: pwd })
-        ElMessage.success(`添加成功（初始密码：${pwd}）`)
+        ElMessage.success('用户添加成功')
       } else {
         await fetchUpdateUser({
           id: props.userData?.id,

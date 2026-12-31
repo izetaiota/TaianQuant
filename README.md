@@ -50,7 +50,11 @@ A local-first China A-share quantitative research platform built with **Tushare 
 Launch PostgreSQL 16 + TimescaleDB, Redis, and RabbitMQ in one command using the included Docker Compose file (ports match `.env.example`):
 
 ```sh
+# Option A: Infrastructure only (run FastAPI/Celery/Vite locally for dev)
 docker compose up -d
+
+# Option B: Full-stack containers (DB + Redis + RabbitMQ + API + Worker + Beat + Nginx Web UI on :8080)
+docker compose --profile full up -d --build
 ```
 
 If using existing local instances instead, ensure the following default ports and configurations match `.env.example`:

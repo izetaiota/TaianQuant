@@ -42,6 +42,8 @@
 </template>
 
 <script setup lang="ts">
+  import { ElMessage } from 'element-plus'
+
   defineOptions({ name: 'ForgetPassword' })
 
   const router = useRouter()
@@ -50,7 +52,13 @@
   const username = ref('')
   const loading = ref(false)
 
-  const register = async () => {}
+  const register = async () => {
+    if (!username.value) {
+      ElMessage.warning('请先输入需要重置密码的账号')
+      return
+    }
+    ElMessage.info('本系统采用内部 RBAC 统一账号管理，请联系管理员在「系统管理 → 用户管理」中重置密码')
+  }
 
   const toLogin = () => {
     router.push({ name: 'Login' })

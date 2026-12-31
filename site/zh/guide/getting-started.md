@@ -10,12 +10,16 @@
 | **任务队列** | Celery + RabbitMQ（broker）+ Redis（result backend） |
 | **数据源** | Tushare Pro API、AkShare、公开行情接口 |
 
-## 1. 启动基础中间件（Docker Compose）
+## 1. 启动基础服务或全栈容器（Docker Compose）
 
-使用仓库根目录自带编排一键启动 TimescaleDB、Redis 与 RabbitMQ（端口与 `.env.example` 对齐）：
+使用仓库根目录自带编排一键启动底层中间件，或加上 `--profile full` 一键构建并拉起前后端与 Celery 全栈服务：
 
 ```sh
+# 仅启动 TimescaleDB + Redis + RabbitMQ（适合本地联调）
 docker compose up -d
+
+# 或全栈容器化一键部署（前端默认访问 http://localhost:8080）
+docker compose --profile full up -d --build
 ```
 
 | 服务 | 默认端口 | 默认账号 / 数据库 |

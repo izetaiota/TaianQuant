@@ -47,10 +47,14 @@
 
 ### 1. 准备基础服务
 
-推荐使用仓库自带的 Docker Compose 一键启动 PostgreSQL 16 + TimescaleDB、Redis 与 RabbitMQ（端口与 `.env.example` 对齐）：
+推荐使用仓库自带的 Docker Compose 一键启动基础服务，或使用 `full` Profile 一键拉起全套前后端容器（端口与 `.env.example` 对齐）：
 
 ```sh
+# 方式 A：仅启动数据库与消息队列中间件（本地开发 FastAPI / Celery / Vite）
 docker compose up -d
+
+# 方式 B：全栈容器化一键启动（含 API + Worker + Beat + Nginx 前端，默认访问 :8080）
+docker compose --profile full up -d --build
 ```
 
 如需手动安装或复用已有实例，下表是 `.env.example` 使用的默认本地端口：

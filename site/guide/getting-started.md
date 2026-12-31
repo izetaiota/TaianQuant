@@ -10,12 +10,16 @@
 | **Task Queue** | Celery + RabbitMQ (broker) + Redis (result backend) |
 | **Market Data** | Tushare Pro API, AkShare, public quote feeds |
 
-## 1. Start Infrastructure (Docker Compose)
+## 1. Start Services (Docker Compose)
 
-Start TimescaleDB, Redis, and RabbitMQ in one command (default ports match `.env.example`):
+Start infrastructure only for local development, or use the `full` profile to build and run the entire backend, Celery workers, and Nginx frontend container:
 
 ```sh
+# Infrastructure only (TimescaleDB + Redis + RabbitMQ)
 docker compose up -d
+
+# Or full-stack containerized deployment (Web UI on http://localhost:8080)
+docker compose --profile full up -d --build
 ```
 
 | Service | Default Port | Default Credentials / DB |
