@@ -73,6 +73,7 @@ Thumbs.db
 !frontend/public/**/*.jpg
 !frontend/public/**/*.jpeg
 !site/public/*.png
+!site/public/screenshots/*.png
 /reference/
 image.png
 /tools/

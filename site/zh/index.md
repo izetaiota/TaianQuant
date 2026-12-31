@@ -30,6 +30,37 @@ features:
     details: 打通盘前 7 要素计划、盘中 T+1 执行、盘后三本账与 4+4 行为归因复盘，结合四维持仓巡检与逆回购日历提醒。
 ---
 
+<ShowcaseGallery
+  heading="系统实景预览"
+  subtitle="点击任意卡片可放大查看驾驶舱、前复权 K 线结构、量化回测与市场情绪界面细节。"
+  :items="[
+    {
+      title: '市场驾驶舱',
+      tag: '实时行情',
+      desc: '核心指数分时走势、行业/概念热点与成分股实时穿透、板块资金流向与 7×24 财经快讯。',
+      src: '/screenshots/cockpit.png'
+    },
+    {
+      title: '前复权 K 线与因果结构',
+      tag: '图表分析',
+      desc: 'KLineCharts 日线前复权主图、VOL/MACD 附图、CYQ 筹码均成本线与因果结构位识别。',
+      src: '/screenshots/stock-detail.png'
+    },
+    {
+      title: '策略回测与 IPS 检验',
+      tag: '量化回测',
+      desc: '支持单股、组合与多因子轮动回测，输出资金曲线、Newey-West t 值、Calmar 与冻结快照核验。',
+      src: '/screenshots/backtest.png'
+    },
+    {
+      title: '市场情绪与连板梯队',
+      tag: '情绪周期',
+      desc: '0–100 情绪打分（热度 / 赚钱效应 / 结构）、历史周期曲线、因子分解与每日连板梯队跟踪。',
+      src: '/screenshots/emotion.png'
+    }
+  ]"
+/>
+
 > [!WARNING]
 > **投资风险与合规免责声明**
 > 1. **非投资建议**：本项目仅用于量化工程研究、策略回测与个人复盘留痕，不构成任何投资建议、收益承诺或实盘代客理财工具。

@@ -30,6 +30,37 @@ features:
     details: Complete closed-loop discipline ledger linking pre-market 7-factor trade plans, intraday T+1 tracking, post-market 3-ledger + 4+4 reviews, and 4D portfolio inspection.
 ---
 
+<ShowcaseGallery
+  heading="Workspace Preview"
+  subtitle="Click any screenshot to inspect full-resolution charts, factor backtests, and market emotion tracking."
+  :items="[
+    {
+      title: 'Market Cockpit',
+      tag: 'Real-Time',
+      desc: 'Live A-share core index curves, industry & concept sector heatmaps, constituent drill-down, capital flows, and 24/7 news flashes.',
+      src: '/screenshots/cockpit.png'
+    },
+    {
+      title: 'QFQ K-Line & Causal Structure',
+      tag: 'Charts',
+      desc: 'Forward-adjusted daily candlesticks with VOL/MACD subcharts, CYQ average cost line, and causal support/resistance overlays.',
+      src: '/screenshots/stock-detail.png'
+    },
+    {
+      title: 'Strategy Backtest & IPS Audit',
+      tag: 'Backtest',
+      desc: 'Single-stock and multi-factor rotation backtests with Newey-West t-stat, Calmar, equity curve, and frozen replay controls.',
+      src: '/screenshots/backtest.png'
+    },
+    {
+      title: 'Market Emotion & Cycle Ladder',
+      tag: 'Sentiment',
+      desc: 'Daily 0–100 emotion score (Heat, Profit Effect, Structure), 57-day cycle trajectory, factor breakdown, and consecutive limit-up ladder.',
+      src: '/screenshots/emotion.png'
+    }
+  ]"
+/>
+
 > [!WARNING]
 > **Investment Risk & Compliance Disclaimer**
 > 1. **Not Financial Advice**: TaianQuant is strictly for quantitative engineering research, backtesting, and personal trade journaling. It does not constitute investment advice or return guarantees.
