@@ -1,0 +1,56 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: taianquant_tsdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-taianquant}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-taianquant123}
+      POSTGRES_DB: ${DB_NAME:-taianquant}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - taianquant_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-taianquant} -d ${DB_NAME:-taianquant}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: taianquant_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - taianquant_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: taianquant_rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-taianquant}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-taianquant123}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-taianquant}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "15672:15672"
+    volumes:
+      - taianquant_rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  taianquant_pgdata:
+  taianquant_redis:
+  taianquant_rabbitmq:

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaianQuant 泰安量化看板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #0f172a; color: #e2e8f0; font-family: 'PingFang SC', sans-serif; }
+    .card { background: #1e293b; border-radius: 12px; padding: 20px; }
+    .badge-ok   { background:#16a34a; }
+    .badge-warn { background:#ca8a04; }
+    .badge-err  { background:#dc2626; }
+    .badge { display:inline-block; padding:2px 10px; border-radius:9999px; font-size:12px; font-weight:600; }
+    input, select { background:#334155; border:1px solid #475569; border-radius:8px; padding:6px 12px; color:#e2e8f0; outline:none; }
+    button { border-radius:8px; padding:7px 18px; font-weight:600; cursor:pointer; transition:opacity .15s; }
+    button:hover { opacity:.85; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { text-align:left; padding:8px 12px; color:#94a3b8; border-bottom:1px solid #334155; }
+    td { padding:8px 12px; border-bottom:1px solid #1e293b; }
+    tr:hover td { background:#1e293b44; }
+  </style>
+</head>
+<body class="min-h-screen p-6">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-2xl font-bold text-white">泰安量化 <span class="text-blue-400">TaianQuant</span></h1>
+      <p class="text-slate-400 text-sm mt-1">AI-native 量化交易平台</p>
+    </div>
+    <div class="flex gap-3">
+      <a href="/docs" target="_blank" class="text-blue-400 text-sm hover:underline">Swagger API</a>
+      <span id="clock" class="text-slate-400 text-sm"></span>
+    </div>
+  </div>
+
+  <!-- Health Row -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6" id="health-cards">
+    <div class="card"><div class="text-slate-400 text-xs mb-1">TimescaleDB</div><div id="h-db" class="badge badge-warn">检测中...</div></div>
+    <div class="card"><div class="text-slate-400 text-xs mb-1">Redis</div><div id="h-redis" class="badge badge-warn">检测中...</div></div>
+    <div class="card"><div class="text-slate-400 text-xs mb-1">最新同步</div><div id="h-sync" class="text-sm text-slate-300">—</div></div>
+    <div class="card"><div class="text-slate-400 text-xs mb-1">未处理告警</div><div id="h-alerts" class="text-2xl font-bold text-yellow-400">0</div></div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Left: Stock Chart -->
+    <div class="lg:col-span-2 space-y-6">
+      <div class="card">
+        <div class="flex items-center gap-3 mb-4">
+          <h2 class="font-semibold text-white">行情 & 指标</h2>
+          <input id="inp-code" type="text" placeholder="600519.SH" class="w-32 text-sm" value="600519.SH" />
+          <button onclick="loadChart()" class="bg-blue-600 text-white text-sm">加载</button>
+          <button onclick="computeIndicators()" class="bg-indigo-600 text-white text-sm">计算指标</button>
+        </div>
+        <canvas id="priceChart" height="120"></canvas>
+        <canvas id="macdChart" height="60" class="mt-4"></canvas>
+      </div>
+
+      <!-- Backtest -->
+      <div class="card">
+        <h2 class="font-semibold text-white mb-4">快速回测</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div>
+            <div class="text-xs text-slate-400 mb-1">策略类型</div>
+            <select id="bt-type" class="w-full text-sm">
+              <option value="ma_cross">MA双均线</option>
+              <option value="macd">MACD</option>
+              <option value="rsi">RSI</option>
+            </select>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400 mb-1">股票代码</div>
+            <input id="bt-code" type="text" value="600519.SH" class="w-full text-sm" />
+          </div>
+          <div>
+            <div class="text-xs text-slate-400 mb-1">开始日期</div>
+            <input id="bt-start" type="text" value="2023-01-01" class="w-full text-sm" />
+          </div>
+          <div>
+            <div class="text-xs text-slate-400 mb-1">结束日期</div>
+            <input id="bt-end" type="text" value="2024-12-31" class="w-full text-sm" />
+          </div>
+        </div>
+        <button onclick="runBacktest()" class="bg-green-600 text-white text-sm mb-4">运行回测</button>
+        <div id="bt-metrics" class="hidden grid grid-cols-3 md:grid-cols-6 gap-3 mb-4"></div>
+        <canvas id="equityChart" height="80" class="hidden"></canvas>
+      </div>
+    </div>
+
+    <!-- Right: Logs & Alerts -->
+    <div class="space-y-6">
+      <!-- Quick Actions -->
+      <div class="card">
+        <h2 class="font-semibold text-white mb-3">快捷操作</h2>
+        <div class="space-y-2">
+          <button onclick="triggerSync('stock-basic')" class="w-full bg-slate-700 text-white text-sm">同步股票列表</button>
+          <button onclick="triggerSyncDaily()" class="w-full bg-slate-700 text-white text-sm">同步今日日线</button>
+          <button onclick="triggerBatchIndicators()" class="w-full bg-slate-700 text-white text-sm">批量计算指标</button>
+        </div>
+        <div id="action-msg" class="text-xs text-green-400 mt-2 hidden"></div>
+      </div>
+
+      <!-- Sync Logs -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-white">同步日志</h2>
+          <button onclick="loadLogs()" class="text-slate-400 text-xs hover:text-white">刷新</button>
+        </div>
+        <div id="log-table" class="overflow-auto max-h-64">
+          <table>
+            <thead><tr><th>任务</th><th>状态</th><th>记录</th><th>时间</th></tr></thead>
+            <tbody id="log-body"><tr><td colspan="4" class="text-slate-500 text-center py-4">加载中...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-white">告警事件</h2>
+          <button onclick="loadAlerts()" class="text-slate-400 text-xs hover:text-white">刷新</button>
+        </div>
+        <div id="alert-list" class="space-y-2 max-h-48 overflow-auto">
+          <div class="text-slate-500 text-sm text-center py-2">暂无告警</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const API = '/api/v1';
+let priceChart, macdChart, equityChart;
+
+// Clock
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleString('zh-CN');
+}, 1000);
+
+// ---- Health ----
+async function loadHealth() {
+  try {
+    const r = await fetch(`${API}/monitor/health`);
+    const d = await r.json();
+    setBadge('h-db', d.timescaledb);
+    setBadge('h-redis', d.redis);
+    document.getElementById('h-sync').textContent = d.latest_sync ? new Date(d.latest_sync).toLocaleString('zh-CN') : '—';
+    document.getElementById('h-alerts').textContent = d.pending_alerts;
+  } catch(e) { console.warn('health failed', e); }
+}
+
+function setBadge(id, status) {
+  const el = document.getElementById(id);
+  el.textContent = status === 'healthy' ? '正常' : status;
+  el.className = 'badge ' + (status === 'healthy' ? 'badge-ok' : 'badge-err');
+}
+
+// ---- Logs ----
+async function loadLogs() {
+  const r = await fetch(`${API}/tasks/logs?limit=20`);
+  const logs = await r.json();
+  const tbody = document.getElementById('log-body');
+  if (!logs.length) { tbody.innerHTML = '<tr><td colspan="4" class="text-slate-500 text-center py-3">暂无日志</td></tr>'; return; }
+  tbody.innerHTML = logs.map(l => `
+    <tr>
+      <td class="text-slate-300" title="${l.task_name}">${l.task_name.slice(0,16)}</td>
+      <td><span class="badge ${l.status==='success'?'badge-ok':'badge-err'}">${l.status}</span></td>
+      <td>${l.records ?? '—'}</td>
+      <td class="text-slate-400">${l.started_at ? new Date(l.started_at).toLocaleTimeString('zh-CN') : '—'}</td>
+    </tr>`).join('');
+}
+
+// ---- Alerts ----
+async function loadAlerts() {
+  const r = await fetch(`${API}/monitor/alerts?unresolved_only=true&limit=20`);
+  const alerts = await r.json();
+  const el = document.getElementById('alert-list');
+  if (!alerts.length) { el.innerHTML = '<div class="text-slate-500 text-sm text-center py-2">暂无告警</div>'; return; }
+  const colors = { info:'text-blue-400', warning:'text-yellow-400', critical:'text-red-400' };
+  el.innerHTML = alerts.map(a => `
+    <div class="flex items-start gap-2 py-2 border-b border-slate-700">
+      <span class="${colors[a.level]||'text-slate-400'} text-xs font-bold uppercase">${a.level}</span>
+      <span class="text-sm flex-1">${a.title}</span>
+      <button onclick="resolveAlert(${a.id})" class="text-xs text-slate-500 hover:text-white">✓</button>
+    </div>`).join('');
+}
+
+async function resolveAlert(id) {
+  await fetch(`${API}/monitor/alerts/${id}/resolve`, {method:'PATCH'});
+  loadAlerts(); loadHealth();
+}
+
+// ---- Chart ----
+async function loadChart() {
+  const code = document.getElementById('inp-code').value.trim().toUpperCase();
+  const [dRes, iRes] = await Promise.all([
+    fetch(`${API}/market/daily/${code}?limit=120`),
+    fetch(`${API}/indicator/${code}?limit=120`)
+  ]);
+  const daily = await dRes.json();
+  const ind = await iRes.json();
+
+  const prices = (daily.items || []).reverse();
+  const indicators = (ind.items || []).reverse();
+  const labels = prices.map(p => p.trade_date);
+  const closes = prices.map(p => parseFloat(p.close));
+  const ma5  = indicators.map(i => i.ma5  ? parseFloat(i.ma5)  : null);
+  const ma20 = indicators.map(i => i.ma20 ? parseFloat(i.ma20) : null);
+  const macdDif = indicators.map(i => i.macd_dif ? parseFloat(i.macd_dif) : null);
+  const macdDea = indicators.map(i => i.macd_dea ? parseFloat(i.macd_dea) : null);
+
+  if (priceChart) priceChart.destroy();
+  priceChart = new Chart(document.getElementById('priceChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: '收盘价', data: closes, borderColor:'#60a5fa', borderWidth:1.5, pointRadius:0, tension:.3 },
+        { label: 'MA5',   data: ma5,    borderColor:'#f59e0b', borderWidth:1,   pointRadius:0, tension:.3 },
+        { label: 'MA20',  data: ma20,   borderColor:'#a78bfa', borderWidth:1,   pointRadius:0, tension:.3 },
+      ]
+    },
+    options: { plugins:{legend:{labels:{color:'#94a3b8',boxWidth:12}}}, scales:{x:{ticks:{color:'#64748b',maxTicksLimit:8},grid:{color:'#1e293b'}},y:{ticks:{color:'#64748b'},grid:{color:'#334155'}}}, animation:false }
+  });
+
+  if (macdChart) macdChart.destroy();
+  macdChart = new Chart(document.getElementById('macdChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'DIF', data: macdDif, borderColor:'#34d399', borderWidth:1.2, pointRadius:0 },
+        { label: 'DEA', data: macdDea, borderColor:'#f87171', borderWidth:1.2, pointRadius:0 },
+      ]
+    },
+    options: { plugins:{legend:{labels:{color:'#94a3b8',boxWidth:12}}}, scales:{x:{ticks:{color:'#64748b',maxTicksLimit:8},grid:{color:'#1e293b'}},y:{ticks:{color:'#64748b'},grid:{color:'#334155'}}}, animation:false }
+  });
+}
+
+async function computeIndicators() {
+  const code = document.getElementById('inp-code').value.trim().toUpperCase();
+  showMsg(`正在计算 ${code} 指标...`);
+  const r = await fetch(`${API}/indicator/compute/${code}`, {method:'POST'});
+  const d = await r.json();
+  showMsg(`✓ 计算完成：${d.computed} 条`);
+  setTimeout(loadChart, 500);
+}
+
+// ---- Backtest ----
+let btStrategyId = null;
+
+async function runBacktest() {
+  const type = document.getElementById('bt-type').value;
+  const code = document.getElementById('bt-code').value.trim().toUpperCase();
+  const start = document.getElementById('bt-start').value;
+  const end   = document.getElementById('bt-end').value;
+
+  showMsg('正在运行回测...');
+
+  // Upsert strategy
+  const sRes = await fetch(`${API}/backtest/strategies`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name: `quick_${type}_${Date.now()}`, strategy_type: type, params: {} })
+  });
+  const strategy = await sRes.json();
+
+  const tRes = await fetch(`${API}/backtest/tasks`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ strategy_id: strategy.id, ts_code: code, start_date: start, end_date: end, initial_capital: 1000000 })
+  });
+  const task = await tRes.json();
+  if (task.status !== 'done') { showMsg('回测失败: ' + (task.error_msg||'unknown')); return; }
+
+  const rRes = await fetch(`${API}/backtest/tasks/${task.id}/result`);
+  const result = await rRes.json();
+  showMsg('✓ 回测完成');
+  renderBacktestResult(result);
+}
+
+function renderBacktestResult(r) {
+  const metricsEl = document.getElementById('bt-metrics');
+  const metrics = [
+    { label:'总收益率', value: `${r.total_return}%`,  color: r.total_return >= 0 ? 'text-green-400':'text-red-400' },
+    { label:'年化收益', value: `${r.annual_return}%`, color: r.annual_return >= 0 ? 'text-green-400':'text-red-400' },
+    { label:'夏普比率', value: r.sharpe_ratio,         color: 'text-blue-400' },
+    { label:'最大回撤', value: `${r.max_drawdown}%`,  color: 'text-red-400' },
+    { label:'胜率',     value: `${r.win_rate}%`,       color: 'text-yellow-400' },
+    { label:'交易次数', value: r.trade_count,           color: 'text-slate-300' },
+  ];
+  metricsEl.className = 'grid grid-cols-3 md:grid-cols-6 gap-3 mb-4';
+  metricsEl.innerHTML = metrics.map(m => `
+    <div class="bg-slate-800 rounded-lg p-3 text-center">
+      <div class="text-xs text-slate-400 mb-1">${m.label}</div>
+      <div class="font-bold ${m.color}">${m.value}</div>
+    </div>`).join('');
+
+  const curve = (r.equity_curve || []);
+  if (equityChart) equityChart.destroy();
+  const canvas = document.getElementById('equityChart');
+  canvas.className = '';
+  equityChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: curve.map(p => p.date),
+      datasets: [{ label: '资金曲线', data: curve.map(p => p.equity), borderColor:'#34d399', borderWidth:1.5, pointRadius:0, fill:true, backgroundColor:'rgba(52,211,153,.08)' }]
+    },
+    options: { plugins:{legend:{display:false}}, scales:{x:{ticks:{color:'#64748b',maxTicksLimit:8},grid:{color:'#1e293b'}},y:{ticks:{color:'#64748b'},grid:{color:'#334155'}}}, animation:false }
+  });
+}
+
+// ---- Quick Actions ----
+async function triggerSync(type) {
+  showMsg(`触发同步: ${type}...`);
+  const r = await fetch(`${API}/tasks/sync/${type}`, {method:'POST'});
+  const d = await r.json();
+  showMsg(`✓ 已加入队列: ${d.task_id}`);
+  setTimeout(loadLogs, 3000);
+}
+
+async function triggerSyncDaily() {
+  showMsg('触发今日日线同步...');
+  const r = await fetch(`${API}/tasks/sync/daily/all`, {method:'POST'});
+  const d = await r.json();
+  showMsg(`✓ 已加入队列: ${d.task_id}`);
+  setTimeout(loadLogs, 3000);
+}
+
+async function triggerBatchIndicators() {
+  showMsg('触发批量指标计算...');
+  const r = await fetch(`${API}/tasks/indicators/batch`, {method:'POST'});
+  const d = await r.json();
+  showMsg(`✓ 已加入队列: ${d.task_id}`);
+}
+
+function showMsg(msg) {
+  const el = document.getElementById('action-msg');
+  el.textContent = msg;
+  el.className = 'text-xs text-green-400 mt-2';
+}
+
+// ---- Init ----
+loadHealth();
+loadLogs();
+loadAlerts();
+setInterval(loadHealth, 30000);
+setInterval(loadLogs, 60000);
+</script>
+</body>
+</html>

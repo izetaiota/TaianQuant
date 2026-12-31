@@ -1,0 +1,27 @@
+name: 功能建议
+description: 提出新功能、新因子或架构改进建议
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 解决什么问题 / 使用场景
+      description: 描述在 A 股投研、回测、监控或复盘中的具体需求
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议实现方案
+      description: 如有参考做法、数据源字段或接口设计想法，请一并说明
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 涉及模块
+      options:
+        - label: 数据采集 / 指标 / 因子
+        - label: 量化回测 / 模拟盘
+        - label: AI 股票分析 / AI 助手
+        - label: 市场驾驶舱 / 情绪监控
+        - label: 前端 UI / 系统管理

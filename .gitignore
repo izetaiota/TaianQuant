@@ -1,0 +1,82 @@
+# ===== Python 后端 =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# 虚拟环境
+venv/
+env/
+.venv/
+.env.local
+
+# 环境变量（敏感信息）
+.env
+# 保留示例文件
+!.env.example
+
+# 数据库
+*.db
+*.sqlite3
+
+# 日志
+*.log
+pip_install.log
+logs/
+/runtime/
+/celerybeat-schedule*
+app/data/spot-history.json
+
+# 用户上传文件
+app/static/uploads/
+
+# Alembic
+alembic/versions/*.pyc
+
+# ===== 前端 (frontend/) =====
+frontend/node_modules/
+frontend/dist/
+frontend/.cache/
+frontend/.temp/
+frontend/*.local
+frontend/.env.local
+frontend/.env.*.local
+
+# Vite 构建产物
+frontend/dist-ssr/
+frontend/coverage/
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ===== 其他 =====
+*.png
+*.jpg
+*.jpeg
+!README*.png
+!frontend/src/assets/**/*.png
+!frontend/src/assets/**/*.jpg
+!frontend/src/assets/**/*.jpeg
+!frontend/public/**/*.png
+!frontend/public/**/*.jpg
+!frontend/public/**/*.jpeg
+reference/
+image.png
+/tools/
+
+# 离线因子/日线导出数据集与本地研究文档/Agent目录
+data/exports/
+/docs/
+/.agents/

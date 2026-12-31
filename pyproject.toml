@@ -1,0 +1,23 @@
+[project]
+name = "taianquant"
+version = "0.1.0"
+description = "A 股量化分析与投研监控平台"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [
+    ".git",
+    "venv",
+    ".venv",
+    "frontend",
+    "alembic/versions",
+    "logs",
+    "runtime",
+    "tools",
+]
+
+[tool.ruff.lint]
+# 默认开启致错级规则（语法错误、未定义变量、重复定义等），避免对存量代码产生大量噪音
+select = ["E9", "F63", "F7", "F82"]

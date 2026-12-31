@@ -1,0 +1,36 @@
+name: Bug 反馈
+description: 报告功能异常、数据偏差或界面问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: 感谢反馈！请勿在描述中粘贴真实 API Key、Token、Cookie 或个人账户密码。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰描述遇到的异常现象与预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开页面 / 调用接口 ...
+        2. 执行操作 ...
+        3. 观察到错误 ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 操作系统 / Python 版本 / Node 版本 / 浏览器版本
+      placeholder: macOS 15 / Python 3.12 / Node 22
+  - type: textarea
+    id: logs
+    attributes:
+      label: 报错日志（请先脱敏）
+      render: text
