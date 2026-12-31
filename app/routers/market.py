@@ -1097,17 +1097,118 @@ async def get_leaders(
     return ok(items)
 
 
-@router.get("/daily/{ts_code}", summary="日线行情")
+def _resample_daily_bars(rows: list[dict], freq: str) -> list[dict]:
+    """将按时间倒序传入的日线字典聚合为周线(W)或月线(M)，返回时间倒序列表。"""
+    if freq == "D" or not rows:
+        return rows
+    ordered = sorted(rows, key=lambda r: str(r.get("trade_date", "")))
+    buckets: dict[tuple[int, int], list[dict]] = {}
+    for item in ordered:
+        raw_date = str(item.get("trade_date", ""))[:10]
+        try:
+            dt = date.fromisoformat(raw_date)
+        except ValueError:
+            continue
+        if freq == "W":
+            iso = dt.isocalendar()
+            key = (int(iso[0]), int(iso[1]))
+        else:
+            key = (dt.year, dt.month)
+        buckets.setdefault(key, []).append(item)
+
+    result: list[dict] = []
+    prev_close: float | None = None
+    for key in sorted(buckets.keys()):
+        grp = buckets[key]
+        first, last = grp[0], grp[-1]
+        opens = [float(x["open"]) for x in grp if x.get("open") is not None]
+        highs = [float(x["high"]) for x in grp if x.get("high") is not None]
+        lows = [float(x["low"]) for x in grp if x.get("low") is not None]
+        closes = [float(x["close"]) for x in grp if x.get("close") is not None]
+        vols = [float(x["vol"]) for x in grp if x.get("vol") is not None]
+        amounts = [float(x["amount"]) for x in grp if x.get("amount") is not None]
+        open_v = opens[0] if opens else None
+        close_v = closes[-1] if closes else None
+        pre_v = prev_close if prev_close is not None else (
+            float(first["pre_close"]) if first.get("pre_close") is not None else None
+        )
+        change_v = round(close_v - pre_v, 4) if (close_v is not None and pre_v is not None) else None
+        pct_v = (
+            round((close_v - pre_v) / pre_v * 100.0, 4)
+            if (close_v is not None and pre_v is not None and pre_v > 0)
+            else None
+        )
+        result.append({
+            "ts_code": last.get("ts_code"),
+            "trade_date": last.get("trade_date"),
+            "open": open_v,
+            "high": max(highs) if highs else None,
+            "low": min(lows) if lows else None,
+            "close": close_v,
+            "pre_close": pre_v,
+            "change": change_v,
+            "pct_chg": pct_v,
+            "vol": round(sum(vols), 2) if vols else None,
+            "amount": round(sum(amounts), 4) if amounts else None,
+        })
+        if close_v is not None:
+            prev_close = close_v
+
+    result.reverse()
+    return result
+
+
+@router.get("/daily/{ts_code}", summary="日线/周线/月线行情")
 async def get_daily(
     ts_code: str,
     start_date: date | None = Query(None, description="开始日期 YYYY-MM-DD"),
     end_date: date | None = Query(None, description="结束日期 YYYY-MM-DD"),
     limit: int = Query(200, ge=1, le=1000),
+    freq: str = Query("D", pattern="^(D|W|M)$", description="周期：D=日线, W=周线, M=月线"),
     db: AsyncSession = Depends(get_db),
 ):
-    rows = await _svc.get_daily(db, ts_code=ts_code,
-                                start_date=start_date, end_date=end_date, limit=limit)
+    raw_limit = limit if freq == "D" else min(limit * (6 if freq == "W" else 24), 2500)
+    rows = await _svc.get_daily(
+        db, ts_code=ts_code, start_date=start_date, end_date=end_date, limit=raw_limit
+    )
     items = [StockDailyOut.model_validate(r).model_dump(mode='json') for r in rows]
+    if freq != "D":
+        items = _resample_daily_bars(items, freq)[:limit]
+    return ok({"total": len(items), "page": 1, "page_size": limit, "items": items})
+
+
+@router.get("/minute/{ts_code}", summary="5分钟分时行情（读取 StockMinute）")
+async def get_minute(
+    ts_code: str,
+    limit: int = Query(240, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db),
+):
+    from sqlalchemy import desc
+    from app.models.market import StockMinute
+    from app.services.stock_analysis.research_tools import normalize_ts_code
+
+    code = normalize_ts_code(ts_code)
+    rows = (
+        await db.execute(
+            select(StockMinute)
+            .where(StockMinute.ts_code == code)
+            .order_by(desc(StockMinute.trade_time))
+            .limit(limit)
+        )
+    ).scalars().all()
+    items = [
+        {
+            "ts_code": r.ts_code,
+            "trade_time": r.trade_time.isoformat() if r.trade_time else None,
+            "open": float(r.open) if r.open is not None else None,
+            "high": float(r.high) if r.high is not None else None,
+            "low": float(r.low) if r.low is not None else None,
+            "close": float(r.close) if r.close is not None else None,
+            "vol": float(r.vol) if r.vol is not None else None,
+            "amount": float(r.amount) if r.amount is not None else None,
+        }
+        for r in rows
+    ]
     return ok({"total": len(items), "page": 1, "page_size": limit, "items": items})
 
 

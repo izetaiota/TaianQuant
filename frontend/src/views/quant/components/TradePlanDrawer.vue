@@ -116,6 +116,15 @@
     </el-table>
 
     <el-dialog v-model="showReviewDialog" title="盘后三本账 + 4+4 复盘记录" width="580px" append-to-body>
+      <div v-if="paperMatches.length > 0" class="mb-3 p-2.5 rounded border border-blue-200 bg-blue-50/60">
+        <div class="text-xs font-medium text-blue-700 mb-1.5">模拟盘成交 / 持仓联动导入（Paper / Shadow）</div>
+        <div class="flex items-center gap-2">
+          <el-select v-model="selectedPaperKey" size="small" placeholder="选择关联模拟盘记录" style="flex:1">
+            <el-option v-for="m in paperMatches" :key="m.key" :label="m.label" :value="m.key" />
+          </el-select>
+          <el-button size="small" type="primary" plain @click="applySelectedPaperMatch">一键回填</el-button>
+        </div>
+      </div>
       <el-form :model="reviewForm" label-width="96px" size="small">
         <el-form-item label="复盘日期">
           <el-date-picker v-model="reviewForm.review_date" type="date" value-format="YYYY-MM-DD" style="width:100%" />
@@ -189,6 +198,8 @@ import { ElMessage } from 'element-plus'
 import {
   createTradePlan,
   createTradeReview,
+  fetchPaperAccountDetail,
+  fetchPaperAccounts,
   listTradePlans,
   reconcileThesisMilestones,
   type StockStructureSnapshot,
@@ -213,8 +224,21 @@ const reviewing = ref(false)
 const showCreate = ref(false)
 const showReviewDialog = ref(false)
 const activePlanId = ref<number | null>(null)
+const activePlanRow = ref<any>(null)
 const plans = ref<any[]>([])
 const ledgerSummary = ref<any>(null)
+
+interface PaperReviewMatch {
+  key: string
+  label: string
+  review_date: string
+  fill_price: number
+  shares: number
+  pnl_pct: number | null
+  side?: 'buy' | 'sell'
+}
+const paperMatches = ref<PaperReviewMatch[]>([])
+const selectedPaperKey = ref('')
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
@@ -336,11 +360,100 @@ async function runReconcile() {
   }
 }
 
+async function loadPaperMatches(tsCode: string, planRow: any) {
+  paperMatches.value = []
+  selectedPaperKey.value = ''
+  try {
+    const accounts = await fetchPaperAccounts()
+    if (!Array.isArray(accounts) || accounts.length === 0) return
+    const details = await Promise.allSettled(
+      accounts.slice(0, 6).map((acc) => fetchPaperAccountDetail(acc.id)),
+    )
+    const matches: PaperReviewMatch[] = []
+    for (const item of details) {
+      if (item.status !== 'fulfilled' || !item.value) continue
+      const detail = item.value
+      const accName = detail.account?.name || `模拟盘#${detail.account?.id}`
+      const pos = (detail.positions || []).find((p) => p.ts_code === tsCode)
+
+      for (const ord of (detail.orders || []).slice().reverse()) {
+        if (ord.ts_code !== tsCode) continue
+        const entry = Number(planRow?.entry_price ?? 0)
+        let calcPnl: number | null = pos ? Number(pos.unrealized_pnl_pct) : null
+        if (ord.side === 'sell' && entry > 0) {
+          calcPnl = Number((((ord.fill_price - entry) / entry) * 100).toFixed(2))
+        }
+        const day = (ord.bar_time || '').slice(0, 10) || todayIso()
+        const sideLabel = ord.side === 'buy' ? '买入' : '卖出'
+        matches.push({
+          key: `ord_${detail.account.id}_${ord.id}`,
+          label: `[${accName}] ${sideLabel} ${ord.shares}股 @ ${Number(ord.fill_price).toFixed(2)} (${day})`,
+          review_date: day,
+          fill_price: Number(ord.fill_price),
+          shares: Number(ord.shares),
+          pnl_pct: calcPnl,
+          side: ord.side,
+        })
+      }
+
+      if (pos) {
+        matches.push({
+          key: `pos_${detail.account.id}_${pos.ts_code}`,
+          label: `[${accName}] 当前持仓 ${pos.shares}股 · 均价 ${Number(pos.avg_cost).toFixed(2)} · 浮盈 ${Number(pos.unrealized_pnl_pct).toFixed(2)}%`,
+          review_date: pos.last_buy_date || todayIso(),
+          fill_price: Number(pos.avg_cost),
+          shares: Number(pos.shares),
+          pnl_pct: Number(pos.unrealized_pnl_pct),
+          side: 'buy',
+        })
+      }
+    }
+    paperMatches.value = matches
+    if (matches.length > 0) {
+      selectedPaperKey.value = matches[0].key
+    }
+  } catch {
+    /* silent fallback when paper trading not used */
+  }
+}
+
+function applySelectedPaperMatch() {
+  const m = paperMatches.value.find((item) => item.key === selectedPaperKey.value)
+  if (!m) return
+  reviewForm.review_date = m.review_date
+  reviewForm.actual_fill_price = Number(m.fill_price.toFixed(2))
+  reviewForm.actual_shares = m.shares
+  if (m.pnl_pct != null) {
+    reviewForm.pnl_pct = Number(m.pnl_pct.toFixed(2))
+  }
+  const p = activePlanRow.value
+  if (p) {
+    const invalid = Number(p.invalidation_price ?? 0)
+    const target = Number(p.first_resistance ?? 0)
+    const maxEntry = Number(p.max_entry_price ?? 0)
+    if (target > 0 && m.fill_price >= target) {
+      reviewForm.signal_outcome = 'hit_target_first'
+    } else if (invalid > 0 && m.fill_price <= invalid) {
+      reviewForm.signal_outcome = 'hit_invalid_first'
+    }
+    const chased = m.side === 'buy' && maxEntry > 0 && m.fill_price > maxEntry
+    if (chased) {
+      reviewForm.rule_adherence = (m.pnl_pct ?? 0) >= 0 ? 'lucky_violation' : 'bad_violation'
+    } else if (m.pnl_pct != null) {
+      reviewForm.rule_adherence = m.pnl_pct >= 0 ? 'rule_win' : 'rule_loss'
+    }
+  }
+  ElMessage.success('已回填模拟盘成交与盈亏数据')
+}
+
 function openReviewDialog(row: any) {
   activePlanId.value = row.id
+  activePlanRow.value = row
   reviewForm.actual_fill_price = row.entry_price ?? null
   reviewForm.actual_shares = row.suggested_shares_100 ?? 0
+  reviewForm.pnl_pct = null
   showReviewDialog.value = true
+  loadPaperMatches(row.ts_code, row)
 }
 
 async function submitReview() {

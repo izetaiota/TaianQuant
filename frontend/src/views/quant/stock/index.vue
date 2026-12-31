@@ -135,9 +135,25 @@
                 :class="['sp-period-btn', { active: showStructureOverlay }]"
                 @click="toggleStructureOverlay"
               >结构画线</button>
-              <button v-for="p in periods" :key="p.v"
-                :class="['sp-period-btn', { active: klineLimit === p.v }]"
-                @click="setPeriod(p.v)">{{ p.l }}</button>
+              <span class="sp-period-sep" />
+              <button
+                v-for="f in freqOptions"
+                :key="f.v"
+                :class="['sp-period-btn', { active: kFreq === f.v }]"
+                @click="setFreq(f.v)"
+              >{{ f.l }}</button>
+              <template v-if="kFreq !== '5m'">
+                <span class="sp-period-sep" />
+                <button v-for="p in periods" :key="p.v"
+                  :class="['sp-period-btn', { active: klineLimit === p.v }]"
+                  @click="setPeriod(p.v)">{{ p.l }}</button>
+              </template>
+              <el-button
+                v-else
+                size="small"
+                :loading="syncingMinutes"
+                @click="syncMinutesNow"
+              >同步 5m</el-button>
             </div>
           </div>
           <div v-if="loadError" class="sp-center">
@@ -145,10 +161,14 @@
               <template #extra><el-button size="small" @click="reloadData">重试</el-button></template>
             </el-empty>
           </div>
-          <div v-else-if="!loading && dailyData.length === 0" class="sp-center">
-            <el-empty description="暂无K线数据，请先「同步数据」" :image-size="80">
+          <div v-else-if="!loading && activeBarCount === 0" class="sp-center">
+            <el-empty
+              :description="kFreq === '5m' ? '暂无 5m 分钟线，点击同步即可拉取' : '暂无K线数据，请先「同步数据」'"
+              :image-size="80"
+            >
               <template #extra>
-                <el-button type="primary" size="small" :loading="syncing" @click="syncStockNow">同步数据</el-button>
+                <el-button v-if="kFreq === '5m'" type="primary" size="small" :loading="syncingMinutes" @click="syncMinutesNow">同步 5m 分钟线</el-button>
+                <el-button v-else type="primary" size="small" :loading="syncing" @click="syncStockNow">同步数据</el-button>
               </template>
             </el-empty>
           </div>
@@ -322,9 +342,9 @@ import type { Chart as KChart } from 'klinecharts'
 import { Search } from '@element-plus/icons-vue'
 import TradePlanDrawer from '../components/TradePlanDrawer.vue'
 import {
-  fetchStockDaily, fetchStockIndicators, computeIndicators, fetchStockDetail,
+  fetchStockDaily, fetchStockMinute, syncStockMinuteBars, fetchStockIndicators, computeIndicators, fetchStockDetail,
   fetchStockList, fetchStockStructure, syncStock, searchStocks, syncStockList,
-  type StockDaily, type StockIndicator, type StockStructureSnapshot
+  type StockDaily, type StockMinuteBar, type StockIndicator, type StockStructureSnapshot
 } from '@/api/quant'
 import { ElMessage } from 'element-plus'
 
@@ -408,9 +428,13 @@ async function loadStockMeta(code: string) {
 const loading   = ref(false)
 const computing = ref(false)
 const syncing   = ref(false)
+const syncingMinutes = ref(false)
 const loadError = ref('')
+const kFreq = ref<'D' | 'W' | 'M' | '5m'>('D')
 const klineLimit = ref(90)
 const dailyData  = ref<StockDaily[]>([])
+const chartDailyBars = ref<StockDaily[]>([])
+const minuteBars = ref<StockMinuteBar[]>([])
 const indicators = ref<StockIndicator[]>([])
 const showStructureOverlay = ref(true)
 const showPlanDrawer = ref(false)
@@ -564,6 +588,13 @@ function toggleStructureOverlay() {
   syncStructureOverlays()
 }
 
+const freqOptions = [
+  { l: '日K', v: 'D' },
+  { l: '周K', v: 'W' },
+  { l: '月K', v: 'M' },
+  { l: '5m',  v: '5m' },
+] as const
+
 const periods = [
   { l: '1个月', v: 30  },
   { l: '3个月', v: 90  },
@@ -572,7 +603,17 @@ const periods = [
   { l: '全部',  v: 1000 },
 ]
 
+function setFreq(f: 'D' | 'W' | 'M' | '5m') {
+  if (kFreq.value === f) return
+  kFreq.value = f
+  reloadData()
+}
+
 function setPeriod(v: number) { klineLimit.value = v; reloadData() }
+
+const activeBarCount = computed(() =>
+  kFreq.value === '5m' ? minuteBars.value.length : chartDailyBars.value.length,
+)
 
 const basicInfo       = computed(() => dailyData.value[dailyData.value.length - 1] ?? null)
 const latestIndicator = computed(() => indicators.value[indicators.value.length - 1] ?? null)
@@ -678,17 +719,35 @@ function dateToTs(d: string): number {
 }
 
 function renderKChart() {
-  if (!kChartRef.value || dailyData.value.length === 0) return
+  if (!kChartRef.value) return
   try {
-    kCurrentData = dailyData.value
-      .filter(d => d.open != null && d.high != null && d.low != null && d.close != null)
-      .map(d => ({
-        timestamp: dateToTs(d.trade_date),
-        open: Number(d.open), high: Number(d.high),
-        low:  Number(d.low),  close: Number(d.close),
-        volume: Number(d.vol ?? 0),
-      }))
+    if (kFreq.value === '5m') {
+      kCurrentData = minuteBars.value
+        .filter(d => d.open != null && d.high != null && d.low != null && d.close != null)
+        .map(d => ({
+          timestamp: new Date(d.trade_time).getTime(),
+          open: Number(d.open), high: Number(d.high),
+          low:  Number(d.low),  close: Number(d.close),
+          volume: Number(d.vol ?? 0),
+        }))
+    } else {
+      kCurrentData = chartDailyBars.value
+        .filter(d => d.open != null && d.high != null && d.low != null && d.close != null)
+        .map(d => ({
+          timestamp: dateToTs(d.trade_date),
+          open: Number(d.open), high: Number(d.high),
+          low:  Number(d.low),  close: Number(d.close),
+          volume: Number(d.vol ?? 0),
+        }))
+    }
     if (kCurrentData.length === 0) return
+    const targetPeriod = kFreq.value === '5m'
+      ? { type: 'minute' as const, span: 5 }
+      : kFreq.value === 'W'
+        ? { type: 'week' as const, span: 1 }
+        : kFreq.value === 'M'
+          ? { type: 'month' as const, span: 1 }
+          : { type: 'day' as const, span: 1 }
     if (!kChart) {
       kChart = kInit(kChartRef.value)
       if (!kChart) return
@@ -697,8 +756,9 @@ function renderKChart() {
       kChart.createIndicator('VOL')
       kChart.createIndicator('MACD')
       kChart.setSymbol({ ticker: selectedCode.value, pricePrecision: 2, volumePrecision: 0 })
-      kChart.setPeriod({ type: 'day', span: 1 })
+      kChart.setPeriod(targetPeriod)
     } else {
+      kChart.setPeriod(targetPeriod)
       kChart.resetData()
     }
     syncStructureOverlays()
@@ -712,12 +772,26 @@ async function loadData() {
   loadError.value = ''
   loading.value = true
   try {
-    const [dRes, iRes, sRes] = await Promise.allSettled([
-      fetchStockDaily(code,  { limit: klineLimit.value }),
+    const barPromise = kFreq.value === '5m'
+      ? fetchStockMinute(code, { limit: 240 })
+      : fetchStockDaily(code, { limit: klineLimit.value, freq: kFreq.value })
+    const dailySnapshotPromise = kFreq.value === 'D'
+      ? barPromise
+      : fetchStockDaily(code, { limit: 1, freq: 'D' })
+
+    const [barRes, snapRes, iRes, sRes] = await Promise.allSettled([
+      barPromise,
+      dailySnapshotPromise,
       fetchStockIndicators(code, { limit: klineLimit.value }),
       fetchStockStructure(code),
     ])
-    dailyData.value  = dRes.status === 'fulfilled' ? ((dRes.value as any).items ?? []).slice().reverse() : []
+
+    if (kFreq.value === '5m') {
+      minuteBars.value = barRes.status === 'fulfilled' ? ((barRes.value as any).items ?? []).slice().reverse() : []
+    } else {
+      chartDailyBars.value = barRes.status === 'fulfilled' ? ((barRes.value as any).items ?? []).slice().reverse() : []
+    }
+    dailyData.value = snapRes.status === 'fulfilled' ? ((snapRes.value as any).items ?? []).slice().reverse() : []
     indicators.value = iRes.status === 'fulfilled' ? ((iRes.value as any).items ?? []).slice().reverse() : []
     structureData.value = sRes.status === 'fulfilled' ? (sRes.value as StockStructureSnapshot) : null
   } catch { loadError.value = '数据加载失败' }
@@ -727,6 +801,20 @@ async function loadData() {
     renderKChart()
     renderCyqChart()
   })
+}
+
+async function syncMinutesNow() {
+  if (!selectedCode.value) return
+  syncingMinutes.value = true
+  try {
+    const res = await syncStockMinuteBars(selectedCode.value, 240)
+    ElMessage.success(`5m 分钟线同步 ${res?.synced ?? 0} 条`)
+    await loadData()
+  } catch {
+    ElMessage.error('5m 分钟线同步失败，请稍后重试')
+  } finally {
+    syncingMinutes.value = false
+  }
 }
 
 function reloadData() { loadError.value = ''; loadData() }
@@ -762,6 +850,8 @@ function resetStock() {
   if (cyqChart) { cyqChart.dispose(); cyqChart = null }
   stockMeta.value = { name: '', industry: '', area: '', market: '', list_date: '' }
   dailyData.value  = []
+  chartDailyBars.value = []
+  minuteBars.value = []
   indicators.value = []
   structureData.value = null
   loadError.value  = ''
@@ -918,7 +1008,8 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 .sp-section-title { font-size: 14px; font-weight: 600; color: var(--el-text-color-primary); }
-.sp-period-group  { display: flex; gap: 4px; }
+.sp-period-group  { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sp-period-sep    { width: 1px; height: 16px; background: var(--el-border-color); margin: 0 3px; }
 .sp-period-btn {
   padding: 3px 10px;
   border: 1px solid var(--el-border-color);

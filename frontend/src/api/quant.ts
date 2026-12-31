@@ -285,10 +285,38 @@ export function fetchStockList(params?: { page?: number; page_size?: number; key
   return request.get<PageResult<StockBasic>>({ url: '/api/v1/market/stocks', params })
 }
 
-export function fetchStockDaily(tsCode: string, params?: { limit?: number }) {
+export interface StockMinuteBar {
+  ts_code: string
+  trade_time: string
+  open: number | null
+  high: number | null
+  low: number | null
+  close: number | null
+  vol: number | null
+  amount: number | null
+}
+
+export function fetchStockDaily(tsCode: string, params?: { limit?: number; freq?: 'D' | 'W' | 'M' }) {
   return request.get<PageResult<StockDaily>>({
     url: `/api/v1/market/daily/${tsCode}`,
     params,
+    showErrorMessage: false,
+  })
+}
+
+export function fetchStockMinute(tsCode: string, params?: { limit?: number }) {
+  return request.get<PageResult<StockMinuteBar>>({
+    url: `/api/v1/market/minute/${tsCode}`,
+    params,
+    showErrorMessage: false,
+  })
+}
+
+export function syncStockMinuteBars(tsCode: string, limit = 240) {
+  return request.post<{ ts_code: string; synced: number; source?: string }>({
+    url: '/api/v1/backtest/paper/sync-minutes',
+    data: { ts_code: tsCode, limit },
+    timeout: 45000,
     showErrorMessage: false,
   })
 }
