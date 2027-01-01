@@ -1,120 +1,135 @@
 <template>
-  <div class="backtest-page art-full-height" style="padding:16px;">
-    <el-row :gutter="16">
+  <div class="backtest-page art-full-height">
+    <!-- 顶部工作台工具栏 -->
+    <div class="bt-topbar art-card">
+      <div class="bt-topbar-left">
+        <span class="bt-topbar-title">策略回测工作台</span>
+        <el-radio-group v-model="backtestMode" size="small">
+          <el-radio-button value="single">单标的</el-radio-button>
+          <el-radio-button value="portfolio">多标的组合</el-radio-button>
+          <el-radio-button value="factor">多因子轮动</el-radio-button>
+        </el-radio-group>
+      </div>
+      <div class="bt-topbar-actions">
+        <el-button size="small" plain @click="showPlanDrawer = true">计划与复核</el-button>
+        <el-button size="small" type="success" plain @click="openPaperDrawer">模拟盘</el-button>
+        <el-button size="small" plain @click="showSignalDrawer = true">自定义信号</el-button>
+        <el-button size="small" type="warning" plain @click="showAiDrawer = true">AI 工坊</el-button>
+        <el-button size="small" type="primary" @click="showCreate = true">+ 新建策略</el-button>
+      </div>
+    </div>
 
-      <!-- 左：策略列表 + 新建 -->
-      <el-col :span="7">
-        <el-card>
-          <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <span class="whitespace-nowrap flex-shrink-0 font-medium">策略列表</span>
-              <div class="flex flex-wrap gap-1 justify-end">
-                <el-button size="small" plain @click="showPlanDrawer = true">计划与复核</el-button>
-                <el-button size="small" type="success" plain @click="openPaperDrawer">模拟盘</el-button>
-                <el-button size="small" plain @click="showSignalDrawer = true">自定义信号</el-button>
-                <el-button size="small" type="warning" plain @click="showAiDrawer = true">AI 工坊</el-button>
-                <el-button size="small" type="primary" @click="showCreate = true">新建</el-button>
+    <!-- 主工作区：左参数配置 + 右表现与资金曲线（等高对齐） -->
+    <div class="bt-workspace">
+      <!-- 左侧：策略选择与回测配置 -->
+      <el-card class="bt-left-card" shadow="never">
+        <template #header>
+          <div class="flex items-center justify-between">
+            <span class="font-medium">
+              {{ backtestMode === 'factor' ? '多因子轮动配置' : '策略与回测配置' }}
+            </span>
+            <span v-if="backtestMode !== 'factor'" class="text-xs text-gray-400">
+              共 {{ strategies.length }} 个策略
+            </span>
+          </div>
+        </template>
+
+        <!-- 策略列表（非多因子模式展示） -->
+        <div v-if="backtestMode !== 'factor'" class="bt-strategy-wrap">
+          <el-empty v-if="!strategies.length" description="暂无策略，点击右上角「+ 新建策略」" :image-size="56" />
+          <div v-else class="bt-strategy-list">
+            <div
+              v-for="s in strategies"
+              :key="s.id"
+              :class="['strategy-item', (form.strategy_id || currentStrategy?.id) === s.id ? 'active' : '']"
+              @click="currentStrategy = s; form.strategy_id = s.id"
+            >
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-medium text-sm truncate">{{ s.name }}</span>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                  <el-tag size="small" :type="decayTagType(s.health_state)" effect="light">
+                    {{ decayLabel(s.health_state) }}
+                  </el-tag>
+                  <el-tag size="small" :type="typeMap[s.strategy_type] ?? 'info'">{{ s.strategy_type }}</el-tag>
+                </div>
               </div>
-            </div>
-          </template>
-          <el-empty v-if="!strategies.length" description="暂无策略" />
-          <div
-            v-for="s in strategies"
-            :key="s.id"
-            :class="['strategy-item', currentStrategy?.id === s.id ? 'active' : '']"
-            @click="currentStrategy = s"
-          >
-            <div class="flex items-center justify-between gap-1">
-              <span class="font-medium text-sm truncate">{{ s.name }}</span>
-              <div class="flex items-center gap-1 flex-shrink-0">
-                <el-tag
-                  size="small"
-                  :type="decayTagType(s.health_state)"
-                  effect="light"
-                >
-                  {{ decayLabel(s.health_state) }}
-                </el-tag>
-                <el-tag size="small" :type="typeMap[s.strategy_type] ?? 'info'">{{ s.strategy_type }}</el-tag>
-              </div>
-            </div>
-            <div class="text-xs text-gray-400 mt-1 flex items-center justify-between gap-2">
-              <span class="truncate">{{ s.description || '无描述' }}</span>
-              <div class="flex items-center gap-1 flex-shrink-0" @click.stop>
-                <el-button link type="primary" size="small" :loading="decayLoadingId === s.id" @click="runDecayEval(s.id)">
-                  检测衰减
-                </el-button>
-                <el-button
-                  v-if="s.health_state === 'disabled'"
-                  link
-                  type="warning"
-                  size="small"
-                  @click="runDecayReset(s.id)"
-                >
-                  恢复
-                </el-button>
+              <div class="text-xs text-gray-400 mt-1 flex items-center justify-between gap-2">
+                <span class="truncate">{{ s.description || '无描述' }}</span>
+                <div class="flex items-center gap-1 flex-shrink-0" @click.stop>
+                  <el-button link type="primary" size="small" :loading="decayLoadingId === s.id" @click="runDecayEval(s.id)">
+                    检测衰减
+                  </el-button>
+                  <el-button
+                    v-if="s.health_state === 'disabled'"
+                    link
+                    type="warning"
+                    size="small"
+                    @click="runDecayReset(s.id)"
+                  >
+                    恢复
+                  </el-button>
+                </div>
               </div>
             </div>
           </div>
-        </el-card>
-      </el-col>
+        </div>
 
-      <!-- 中：回测配置 + 提交 -->
-      <el-col :span="10">
-        <el-card>
-          <template #header>
-            <div class="flex items-center justify-between">
-              <span>回测配置</span>
-              <el-radio-group v-model="backtestMode" size="small">
-                <el-radio-button value="single">单标的</el-radio-button>
-                <el-radio-button value="portfolio">多标的组合</el-radio-button>
-                <el-radio-button value="factor">多因子轮动</el-radio-button>
-              </el-radio-group>
-            </div>
-          </template>
-          <el-form :model="form" label-width="92px" size="small">
-            <el-form-item v-if="backtestMode !== 'factor'" label="选择策略">
+        <el-divider v-if="backtestMode !== 'factor'" class="!my-3" />
+
+        <!-- 回测参数表单（紧凑双列） -->
+        <el-form :model="form" label-position="top" size="small" class="bt-form">
+          <div v-if="backtestMode === 'single'" class="bt-form-grid">
+            <el-form-item label="选择策略">
               <el-select v-model="form.strategy_id" placeholder="请选择策略" style="width:100%">
                 <el-option v-for="s in strategies" :key="s.id" :label="s.name" :value="s.id" />
               </el-select>
             </el-form-item>
-            <el-form-item v-if="backtestMode === 'single'" label="股票代码">
+            <el-form-item label="股票代码">
               <el-input v-model="form.ts_code" placeholder="如 600519.SH" />
             </el-form-item>
-            <template v-else-if="backtestMode === 'portfolio'">
-              <el-form-item label="组合标的">
-                <div class="w-full space-y-1.5">
-                  <div class="flex gap-1">
-                    <el-input
-                      v-model="portfolioInput"
-                      placeholder="输入代码如 600519.SH 或逗号分隔"
-                      @keyup.enter="addPortfolioCodes"
-                    />
-                    <el-button plain @click="addPortfolioCodes">添加</el-button>
-                  </div>
-                  <div class="flex flex-wrap gap-1">
-                    <el-tag
-                      v-for="c in portfolioForm.ts_codes"
-                      :key="c"
-                      closable
-                      size="small"
-                      @close="portfolioForm.ts_codes = portfolioForm.ts_codes.filter((x) => x !== c)"
-                    >
-                      {{ c }}
-                    </el-tag>
-                  </div>
+          </div>
+
+          <template v-else-if="backtestMode === 'portfolio'">
+            <el-form-item label="选择策略">
+              <el-select v-model="form.strategy_id" placeholder="请选择策略" style="width:100%">
+                <el-option v-for="s in strategies" :key="s.id" :label="s.name" :value="s.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="组合标的">
+              <div class="w-full space-y-1.5">
+                <div class="flex gap-1">
+                  <el-input
+                    v-model="portfolioInput"
+                    placeholder="输入代码如 600519.SH 或逗号分隔"
+                    @keyup.enter="addPortfolioCodes"
+                  />
+                  <el-button plain @click="addPortfolioCodes">添加</el-button>
                 </div>
-              </el-form-item>
-              <el-form-item label="持仓 / 敞口">
-                <div class="flex gap-2 items-center w-full">
-                  <el-input-number v-model="portfolioForm.max_positions" :min="1" :max="20" style="width:95px" />
-                  <span class="text-xs text-gray-400">只 · 敞口</span>
-                  <el-input-number v-model="portfolioForm.max_exposure_pct" :min="10" :max="100" :step="5" style="width:95px" />
+                <div class="flex flex-wrap gap-1">
+                  <el-tag
+                    v-for="c in portfolioForm.ts_codes"
+                    :key="c"
+                    closable
+                    size="small"
+                    @close="portfolioForm.ts_codes = portfolioForm.ts_codes.filter((x) => x !== c)"
+                  >
+                    {{ c }}
+                  </el-tag>
+                </div>
+              </div>
+            </el-form-item>
+            <div class="bt-form-grid">
+              <el-form-item label="最大持仓 / 敞口">
+                <div class="flex gap-1.5 items-center w-full">
+                  <el-input-number v-model="portfolioForm.max_positions" :min="1" :max="20" style="flex:1" />
+                  <span class="text-xs text-gray-400">只</span>
+                  <el-input-number v-model="portfolioForm.max_exposure_pct" :min="10" :max="100" :step="5" style="flex:1" />
                   <span class="text-xs text-gray-400">%</span>
                 </div>
               </el-form-item>
-              <el-form-item label="配权 / 持有">
-                <div class="flex gap-2 items-center w-full">
-                  <el-select v-model="portfolioForm.sizing_mode" style="width:125px">
+              <el-form-item label="配权 / 持有天数">
+                <div class="flex gap-1.5 items-center w-full">
+                  <el-select v-model="portfolioForm.sizing_mode" style="flex:1">
                     <el-option label="等权分配" value="equal" />
                     <el-option label="评分加权" value="score" />
                     <el-option label="逆波动率(IPS)" value="inv_vol" />
@@ -123,154 +138,167 @@
                     v-model="portfolioForm.hold_days"
                     :min="1"
                     :max="250"
-                    placeholder="按信号平仓"
-                    style="width:120px"
+                    placeholder="按信号"
+                    style="width:88px"
                   />
-                  <span class="text-xs text-gray-400">天(可空)</span>
                 </div>
               </el-form-item>
-              <el-form-item label="ADV参与上限">
-                <div class="flex gap-2 items-center w-full">
-                  <el-input-number v-model="portfolioForm.max_adv_pct_ui" :min="1" :max="100" :step="5" :validate-event="false" placeholder="不限制" style="width:120px" />
-                  <span class="text-xs text-gray-400">% 日均成交额（超额部分次日递延）</span>
+            </div>
+            <el-form-item label="ADV参与上限（% 日均成交额，超额次日递延）">
+              <el-input-number v-model="portfolioForm.max_adv_pct_ui" :min="1" :max="100" :step="5" :validate-event="false" placeholder="不限制" style="width:100%" />
+            </el-form-item>
+          </template>
+
+          <template v-else>
+            <el-form-item label="开源模板">
+              <div class="flex flex-wrap gap-1">
+                <el-button
+                  v-for="p in factorPresets"
+                  :key="p.key"
+                  size="small"
+                  plain
+                  type="primary"
+                  @click="applyFactorPreset(p)"
+                >{{ p.label }}</el-button>
+              </div>
+            </el-form-item>
+            <el-form-item label="候选股票池">
+              <div class="w-full space-y-1.5">
+                <div class="flex gap-1">
+                  <el-input
+                    v-model="factorCodeInput"
+                    placeholder="输入代码如 600519.SH 或逗号分隔"
+                    @keyup.enter="addFactorCodes"
+                  />
+                  <el-button plain @click="addFactorCodes">添加</el-button>
+                  <el-button plain type="info" @click="fillDefaultFactorUniverse">沪深10龙头</el-button>
                 </div>
-              </el-form-item>
-            </template>
-            <template v-else>
-              <el-form-item label="开源模板">
                 <div class="flex flex-wrap gap-1">
-                  <el-button
-                    v-for="p in factorPresets"
-                    :key="p.key"
+                  <el-tag
+                    v-for="c in factorForm.ts_codes"
+                    :key="c"
+                    closable
                     size="small"
-                    plain
-                    type="primary"
-                    @click="applyFactorPreset(p)"
-                  >{{ p.label }}</el-button>
+                    @close="factorForm.ts_codes = factorForm.ts_codes.filter((x) => x !== c)"
+                  >
+                    {{ c }}
+                  </el-tag>
                 </div>
-              </el-form-item>
-              <el-form-item label="候选股票池">
-                <div class="w-full space-y-1.5">
-                  <div class="flex gap-1">
-                    <el-input
-                      v-model="factorCodeInput"
-                      placeholder="输入代码如 600519.SH 或逗号分隔"
-                      @keyup.enter="addFactorCodes"
+              </div>
+            </el-form-item>
+            <el-form-item label="因子与权重">
+              <div class="w-full">
+                <div v-for="(fw, fi) in factorForm.factors" :key="fi" class="flex gap-1 mb-1 items-center">
+                  <el-select v-model="fw.factor_key" style="flex:1" filterable>
+                    <el-option
+                      v-for="f in factorLibrary"
+                      :key="f.key"
+                      :label="`${f.label} (${f.source})`"
+                      :value="f.key"
                     />
-                    <el-button plain @click="addFactorCodes">添加</el-button>
-                    <el-button plain type="info" @click="fillDefaultFactorUniverse">沪深10龙头</el-button>
-                  </div>
-                  <div class="flex flex-wrap gap-1">
-                    <el-tag
-                      v-for="c in factorForm.ts_codes"
-                      :key="c"
-                      closable
-                      size="small"
-                      @close="factorForm.ts_codes = factorForm.ts_codes.filter((x) => x !== c)"
-                    >
-                      {{ c }}
-                    </el-tag>
-                  </div>
+                  </el-select>
+                  <el-input-number v-model="fw.weight" :min="-5" :max="5" :step="0.5" style="width:90px" />
+                  <el-button v-if="factorForm.factors.length > 1" text type="danger" @click="factorForm.factors.splice(fi, 1)">删</el-button>
                 </div>
-              </el-form-item>
-              <el-form-item label="因子与权重">
-                <div class="w-full">
-                  <div v-for="(fw, fi) in factorForm.factors" :key="fi" class="flex gap-1 mb-1 items-center">
-                    <el-select v-model="fw.factor_key" style="flex:1" filterable>
-                      <el-option
-                        v-for="f in factorLibrary"
-                        :key="f.key"
-                        :label="`${f.label} (${f.source})`"
-                        :value="f.key"
-                      />
-                    </el-select>
-                    <el-input-number v-model="fw.weight" :min="-5" :max="5" :step="0.5" style="width:95px" />
-                    <el-button v-if="factorForm.factors.length > 1" text type="danger" @click="factorForm.factors.splice(fi, 1)">删</el-button>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <el-button size="small" plain @click="factorForm.factors.push({ factor_key: 'mom_20', weight: 1.0 })">+ 添加因子</el-button>
-                    <span class="text-[11px] text-gray-400">正权重越大约优先，负权重越小越优先（MAD去极值标准化）</span>
-                  </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <el-button size="small" plain @click="factorForm.factors.push({ factor_key: 'mom_20', weight: 1.0 })">+ 添加因子</el-button>
+                  <span class="text-[11px] text-gray-400">正权重越高越优，MAD 去极值标准化</span>
                 </div>
-              </el-form-item>
+              </div>
+            </el-form-item>
+            <div class="bt-form-grid">
               <el-form-item label="调仓 / 选股">
-                <div class="flex gap-2 items-center w-full flex-wrap">
-                  <span class="text-xs text-gray-400">每</span>
-                  <el-input-number v-model="factorForm.rebalance_days" :min="1" :max="60" style="width:82px" />
-                  <span class="text-xs text-gray-400">天买前</span>
-                  <el-input-number v-model="factorForm.top_n" :min="1" :max="20" style="width:82px" />
-                  <span class="text-xs text-gray-400">只 ·</span>
-                  <el-select v-model="factorForm.sizing_mode" style="width:110px">
+                <div class="flex gap-1 items-center w-full">
+                  <el-input-number v-model="factorForm.rebalance_days" :min="1" :max="60" style="width:72px" />
+                  <span class="text-xs text-gray-400">天选</span>
+                  <el-input-number v-model="factorForm.top_n" :min="1" :max="20" style="width:72px" />
+                  <el-select v-model="factorForm.sizing_mode" style="flex:1">
                     <el-option label="等权" value="equal" />
                     <el-option label="逆波动率" value="inv_vol" />
                   </el-select>
                 </div>
               </el-form-item>
-              <el-form-item label="ADV参与上限">
-                <div class="flex gap-2 items-center w-full">
-                  <el-input-number v-model="factorForm.max_adv_pct_ui" :min="1" :max="100" :step="5" :validate-event="false" placeholder="不限制" style="width:120px" />
-                  <span class="text-xs text-gray-400">% 日均成交额（容量递延与冲击滑点）</span>
-                </div>
+              <el-form-item label="ADV参与上限 (%)">
+                <el-input-number v-model="factorForm.max_adv_pct_ui" :min="1" :max="100" :step="5" :validate-event="false" placeholder="不限制" style="width:100%" />
               </el-form-item>
-            </template>
+            </div>
+          </template>
+
+          <div class="bt-form-grid">
             <el-form-item label="开始日期">
               <el-date-picker v-model="form.start_date" type="date" value-format="YYYY-MM-DD" style="width:100%" />
             </el-form-item>
             <el-form-item label="结束日期">
               <el-date-picker v-model="form.end_date" type="date" value-format="YYYY-MM-DD" style="width:100%" />
             </el-form-item>
-            <el-form-item label="初始资金">
-              <el-input-number v-model="form.initial_capital" :min="10000" :step="10000" :validate-event="false" style="width:100%" />
-            </el-form-item>
-            <el-form-item>
-              <div class="flex gap-2 w-full">
-                <el-button
-                  type="primary"
-                  :loading="running"
-                  :disabled="running || (backtestMode !== 'factor' && (!strategies.length || !form.strategy_id))"
-                  @click="runBacktest"
-                  style="flex:1"
-                >
-                  {{ backtestMode !== 'factor' && !strategies.length ? '请先创建策略' : '运行回测' }}
-                </el-button>
-                <el-button
-                  v-if="backtestMode === 'factor'"
-                  type="success"
-                  plain
-                  :loading="rankingFactors"
-                  @click="runFactorRank"
-                >
-                  今日全市场选股榜
-                </el-button>
-              </div>
-            </el-form-item>
-          </el-form>
-        </el-card>
+          </div>
 
-        <!-- 指标卡 -->
-        <el-card v-if="result" style="margin-top:16px">
-          <template #header>
-            <div class="flex items-center justify-between">
-              <span>回测结果</span>
-              <el-button size="small" type="warning" plain :loading="critiquing" @click="runCritique">
-                基金经理对抗审查
-              </el-button>
+          <el-form-item label="初始资金 (元)">
+            <el-input-number
+              v-model="form.initial_capital"
+              :min="10000"
+              :step="10000"
+              :controls="false"
+              :validate-event="false"
+              style="width:100%"
+            />
+          </el-form-item>
+
+          <div class="bt-submit-row">
+            <el-button
+              type="primary"
+              :loading="running"
+              :disabled="running || (backtestMode !== 'factor' && (!strategies.length || !form.strategy_id))"
+              @click="runBacktest"
+              style="flex:1"
+            >
+              {{ backtestMode !== 'factor' && !strategies.length ? '请先创建策略' : '运行回测' }}
+            </el-button>
+            <el-button
+              v-if="backtestMode === 'factor'"
+              type="success"
+              plain
+              :loading="rankingFactors"
+              @click="runFactorRank"
+            >
+              今日全市场选股榜
+            </el-button>
+          </div>
+        </el-form>
+      </el-card>
+
+      <!-- 右侧：回测表现 KPI + 对抗审查 + 资金曲线 -->
+      <el-card class="bt-right-card" shadow="never">
+        <template #header>
+          <div class="flex items-center justify-between">
+            <span class="font-medium">回测表现与资金曲线</span>
+            <el-button
+              v-if="result"
+              size="small"
+              type="warning"
+              plain
+              :loading="critiquing"
+              @click="runCritique"
+            >
+              基金经理对抗审查
+            </el-button>
+          </div>
+        </template>
+
+        <template v-if="result">
+          <div class="bt-kpi-grid">
+            <div v-for="m in metrics" :key="m.label" class="metric-card">
+              <div class="metric-label">{{ m.label }}</div>
+              <div :class="['metric-value', m.color]">{{ m.value }}</div>
             </div>
-          </template>
-          <el-row :gutter="8">
-            <el-col :span="8" v-for="m in metrics" :key="m.label">
-              <div class="metric-card">
-                <div class="metric-label">{{ m.label }}</div>
-                <div :class="['metric-value', m.color]">{{ m.value }}</div>
-              </div>
-            </el-col>
-          </el-row>
+          </div>
+
           <el-alert
             v-if="critiqueResult"
             :type="critiqueResult.verdict === 'PASS' ? 'success' : critiqueResult.verdict === 'REVISE' ? 'warning' : 'error'"
             :title="`${critiqueResult.verdict_label} · ${critiqueResult.summary}`"
             :closable="false"
-            style="margin-top:8px"
+            class="mb-3"
           >
             <template #default>
               <div v-for="(iss, idx) in critiqueResult.issues" :key="idx" class="text-xs mt-1">
@@ -278,23 +306,20 @@
               </div>
             </template>
           </el-alert>
-        </el-card>
-      </el-col>
 
-      <!-- 右：资金曲线 -->
-      <el-col :span="7">
-        <el-card style="height:100%">
-          <template #header><span>资金曲线</span></template>
-          <div v-if="result" ref="equityRef" style="height:320px" />
-          <el-empty v-else description="运行回测后显示资金曲线" />
-        </el-card>
-      </el-col>
-    </el-row>
+          <div ref="equityRef" class="bt-equity-chart" />
+        </template>
+
+        <div v-else class="bt-empty-chart">
+          <el-empty description="在左侧配置策略与区间，点击「运行回测」后在此查看绩效指标与资金曲线" :image-size="110" />
+        </div>
+      </el-card>
+    </div>
 
     <!-- 今日开源多因子全市场实时打分选股榜 -->
     <el-row v-if="backtestMode === 'factor' && factorRankResult" :gutter="16" style="margin-top:16px">
       <el-col :span="24">
-        <el-card>
+        <el-card shadow="never">
           <template #header>
             <div class="flex items-center justify-between flex-wrap gap-2">
               <span>
@@ -340,7 +365,7 @@
     <!-- 质量门槛检查 & 研究日志 -->
     <el-row :gutter="16" style="margin-top:16px">
       <el-col v-if="result?.quality_report" :span="10">
-        <el-card>
+        <el-card shadow="never">
           <template #header>
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span>防过拟合与质量检查</span>
@@ -421,17 +446,17 @@
       </el-col>
 
       <el-col :span="result?.quality_report ? 14 : 24">
-        <el-card>
+        <el-card shadow="never">
           <template #header>
             <div class="flex items-center justify-between">
-              <span>研究日志（变体试验记录，防数据窥探）</span>
+              <span class="font-medium">研究日志（变体试验记录，防数据窥探）</span>
               <el-button size="small" @click="loadResearchLogs">刷新日志</el-button>
             </div>
           </template>
-          <el-table :data="researchLogs" size="small" border max-height="240" style="width: 100%">
+          <el-table :data="researchLogs" size="small" border max-height="260" style="width: 100%">
             <el-table-column prop="variant_index" label="变体#" width="65" align="center" />
-            <el-table-column prop="ts_code" label="标的" width="95" />
-            <el-table-column label="区间" width="175">
+            <el-table-column prop="ts_code" label="标的" min-width="130" show-overflow-tooltip />
+            <el-table-column label="区间" width="185">
               <template #default="{ row }">{{ row.start_date }} ~ {{ row.end_date }}</template>
             </el-table-column>
             <el-table-column label="总收益" width="85" align="right">
@@ -451,7 +476,7 @@
                 <el-tag size="small" :type="row.passed_quality ? 'success' : 'info'">{{ row.passed_quality ? '通过' : '未过' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="conclusion" label="诊断结论" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="conclusion" label="诊断结论" min-width="240" show-overflow-tooltip />
           </el-table>
         </el-card>
       </el-col>
@@ -1508,6 +1533,7 @@
   }
 
   let equityChart: echarts.ECharts | null = null
+  let equityRo: ResizeObserver | null = null
 
   function renderEquityCurve() {
     if (!equityRef.value || !result.value?.equity_curve) return
@@ -1516,15 +1542,20 @@
       equityChart = null
     }
     equityChart = echarts.init(equityRef.value)
+    if (!equityRo) {
+      equityRo = new ResizeObserver(() => equityChart?.resize())
+      equityRo.observe(equityRef.value)
+    }
     const curve = result.value.equity_curve
     equityChart.setOption({
       tooltip: { trigger: 'axis' },
+      grid: { left: 56, right: 20, top: 20, bottom: 28 },
       xAxis: { type: 'category', data: curve.map((p) => p.date), axisLabel: { fontSize: 10 } },
       yAxis: { type: 'value', scale: true },
       series: [{
         type: 'line', data: curve.map((p) => p.equity),
-        smooth: true, lineStyle: { width: 1.5 },
-        areaStyle: { opacity: 0.1 }, symbol: 'none'
+        smooth: true, lineStyle: { width: 2 },
+        areaStyle: { opacity: 0.12 }, symbol: 'none'
       }]
     })
   }
@@ -1559,6 +1590,8 @@
     loadFactorLibraryData()
   })
   onUnmounted(() => {
+    equityRo?.disconnect()
+    equityRo = null
     if (equityChart) {
       equityChart.dispose()
       equityChart = null
@@ -1567,24 +1600,138 @@
 </script>
 
 <style scoped lang="scss">
+  .backtest-page {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
   .backtest-page :deep(.el-scrollbar__view) {
     width: 100%;
   }
+
+  .bt-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+  .bt-topbar-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .bt-topbar-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--el-text-color-primary);
+  }
+  .bt-topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bt-workspace {
+    display: grid;
+    grid-template-columns: minmax(390px, 460px) 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 1120px) {
+    .bt-workspace {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .bt-left-card,
+  .bt-right-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .bt-left-card :deep(.el-card__body),
+  .bt-right-card :deep(.el-card__body) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bt-strategy-list {
+    max-height: 196px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
   .strategy-item {
-    padding: 10px 12px;
-    border-radius: 6px;
+    padding: 9px 12px;
+    border-radius: 8px;
     cursor: pointer;
     margin-bottom: 8px;
     border: 1px solid var(--el-border-color-lighter);
+    transition: border-color 0.15s, background-color 0.15s;
+    &:last-child { margin-bottom: 0; }
     &:hover { border-color: var(--el-color-primary-light-5); }
     &.active { border-color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
   }
+
+  .bt-form {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .bt-form :deep(.el-form-item) {
+    margin-bottom: 12px;
+  }
+  .bt-form :deep(.el-form-item__label) {
+    padding-bottom: 4px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+  .bt-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) {
+    .bt-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .bt-submit-row {
+    margin-top: auto;
+    padding-top: 6px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .bt-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .bt-equity-chart {
+    width: 100%;
+    flex: 1;
+    min-height: 320px;
+  }
+  .bt-empty-chart {
+    flex: 1;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   .metric-card {
     background: var(--el-fill-color-light);
-    border-radius: 6px;
-    padding: 10px;
+    border-radius: 8px;
+    padding: 10px 12px;
     text-align: center;
-    margin-bottom: 8px;
   }
   .metric-label { font-size: 11px; color: var(--el-text-color-secondary); }
   .metric-value { font-size: 16px; font-weight: bold; margin-top: 4px; }
