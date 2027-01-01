@@ -1,91 +1,47 @@
 <template>
-  <div class="sc-layout">
+  <div class="sc-page">
 
-    <!-- ── 左侧筛选栏 ────────────────────────────────────── -->
-    <div class="sc-sidebar art-card">
-      <div class="sc-sidebar-hd">
-        <span class="sc-sidebar-title">筛选条件</span>
-        <el-button size="small" text type="info" @click="resetFilters">重置</el-button>
-      </div>
+    <!-- ── 顶部筛选工作台 ─────────────────────────────────────── -->
+    <div class="sc-filter-card art-card">
+      <!-- 第一行：核心过滤条 + 操作按钮 -->
+      <div class="sc-toolbar">
+        <div class="sc-toolbar-inputs">
+          <el-input
+            v-model="fs.keyword"
+            placeholder="股票代码 / 名称"
+            clearable
+            class="sc-w-kw"
+            @keyup.enter="runScreener(true)"
+          >
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
 
-      <div class="sc-sidebar-body">
-
-        <!-- 交易日期 -->
-        <div class="sc-sec">
-          <div class="sc-sec-label">交易日期</div>
           <el-date-picker
             v-model="fs.trade_date"
             type="date"
             value-format="YYYY-MM-DD"
-            placeholder="默认最新"
-            style="width:100%"
+            placeholder="交易日期（最新）"
+            class="sc-w-date"
           />
-        </div>
 
-        <!-- 快速预设 -->
-        <div class="sc-sec">
-          <div class="sc-sec-label">快速预设</div>
-          <div class="sc-preset-tags">
-            <el-check-tag
-              v-for="p in PRESETS"
-              :key="p.value"
-              :checked="fs.presets.includes(p.value)"
-              size="small"
-              @change="togglePreset(p.value)"
-            >{{ p.label }}</el-check-tag>
-          </div>
-        </div>
-
-        <!-- 统一自定义信号（选股/回测/监控共用） -->
-        <div v-if="customSignals.length" class="sc-sec">
-          <div class="sc-sec-label">自定义信号</div>
-          <div class="sc-preset-tags">
-            <el-check-tag
-              v-for="cs in customSignals"
-              :key="cs.id"
-              :checked="fs.custom_signal_ids.includes(cs.id)"
-              size="small"
-              @change="toggleCustomSignal(cs.id)"
-            >{{ cs.name }}</el-check-tag>
-          </div>
-        </div>
-
-        <!-- 名称/代码 -->
-        <div class="sc-sec">
-          <el-input v-model="fs.keyword" placeholder="名称或代码搜索" clearable>
-            <template #prefix><el-icon><Search /></el-icon></template>
-          </el-input>
-        </div>
-
-        <!-- 市场类型 -->
-        <div class="sc-sec">
-          <div class="sc-sec-label">市场类型</div>
-          <el-select v-model="fs.market" placeholder="全部市场" clearable style="width:100%">
-            <el-option label="主板"  value="主板" />
+          <el-select v-model="fs.market" placeholder="全部板块" clearable class="sc-w-mkt">
+            <el-option label="主板"   value="主板" />
             <el-option label="创业板" value="创业板" />
             <el-option label="科创板" value="科创板" />
             <el-option label="北交所" value="北交所" />
           </el-select>
-        </div>
 
-        <!-- 行业分类 -->
-        <div class="sc-sec">
-          <div class="sc-sec-label">行业分类</div>
           <el-select
             v-model="fs.industry"
-            placeholder="选择行业"
+            placeholder="全部行业"
             clearable
             filterable
-            style="width:100%"
+            class="sc-w-ind"
           >
             <el-option v-for="ind in industryList" :key="ind" :label="ind" :value="ind" />
           </el-select>
-        </div>
 
-        <!-- 市值范围 -->
-        <div class="sc-sec">
-          <div class="sc-sec-label">市值范围</div>
-          <el-select v-model="fs.mv_range" placeholder="选择市值范围" clearable style="width:100%">
+          <el-select v-model="fs.mv_range" placeholder="市值范围" clearable class="sc-w-mv">
             <el-option label="小盘股（<50亿）"    value="small" />
             <el-option label="中小盘（50-200亿）"  value="mid_small" />
             <el-option label="中盘股（200-500亿）" value="mid" />
@@ -93,63 +49,115 @@
           </el-select>
         </div>
 
-        <!-- 自定义筛选（折叠分组） -->
-        <div class="sc-sec">
-          <div class="sc-sec-label">自定义筛选</div>
-          <div v-for="(group, gi) in filterGroups" :key="gi" class="sc-filter-group">
-            <div class="sc-filter-group-hd" @click="group.open = !group.open">
-              <span class="sc-group-chev" :class="{ open: group.open }">∨</span>
-              <span style="margin:0 6px 0 4px">{{ group.emoji }}</span>
-              <span class="sc-group-title">{{ group.title }}</span>
-            </div>
-            <div v-if="group.open" class="sc-filter-group-bd">
-              <div v-for="(metric, mi) in group.metrics" :key="mi" class="sc-metric-block">
-                <div class="sc-metric-label">{{ metric.label }}</div>
-                <div
-                  v-for="(cond, ci) in metric.conditions"
-                  :key="ci"
-                  class="sc-metric-row"
-                >
-                  <el-select v-model="cond.op" placeholder="符号" class="sc-op-select" clearable>
-                    <el-option v-for="op in OP_OPTIONS" :key="op.value" :label="op.label" :value="op.value" />
-                  </el-select>
-                  <el-input-number
-                    v-model="cond.value"
-                    :controls="false"
-                    placeholder="数值"
-                    class="sc-val-input"
-                  />
-                  <el-button
-                    v-if="ci === metric.conditions.length - 1"
-                    class="sc-cond-btn"
-                    @click="addCondition(metric)"
-                  >+</el-button>
-                  <el-button
-                    v-else
-                    class="sc-cond-btn sc-cond-btn--rem"
-                    @click="removeCondition(metric, ci)"
-                  >×</el-button>
-                </div>
+        <div class="sc-toolbar-actions">
+          <el-button
+            plain
+            :type="advancedOpen || activeConditions.length ? 'primary' : 'default'"
+            @click="advancedOpen = !advancedOpen"
+          >
+            指标条件
+            <span v-if="activeConditions.length" class="sc-badge-cnt">{{ activeConditions.length }}</span>
+            <el-icon class="ml-1"><ArrowUp v-if="advancedOpen" /><ArrowDown v-else /></el-icon>
+          </el-button>
+          <el-button plain @click="resetFilters">重置</el-button>
+          <el-button type="primary" :loading="loading" :icon="Search" @click="runScreener(true)">
+            开始筛选
+          </el-button>
+        </div>
+      </div>
+
+      <!-- 第二行：快速预设 & 自定义信号（横向胶囊条） -->
+      <div class="sc-chips-strip">
+        <div class="sc-chips-group">
+          <span class="sc-chips-label">快速预设</span>
+          <div class="sc-preset-tags">
+            <el-check-tag
+              v-for="p in PRESETS"
+              :key="p.value"
+              :checked="fs.presets.includes(p.value)"
+              @change="togglePreset(p.value)"
+            >{{ p.label }}</el-check-tag>
+          </div>
+        </div>
+
+        <div v-if="customSignals.length" class="sc-chips-group">
+          <span class="sc-chips-label">自定义信号</span>
+          <div class="sc-preset-tags">
+            <el-check-tag
+              v-for="cs in customSignals"
+              :key="cs.id"
+              :checked="fs.custom_signal_ids.includes(cs.id)"
+              @change="toggleCustomSignal(cs.id)"
+            >{{ cs.name }}</el-check-tag>
+          </div>
+        </div>
+      </div>
+
+      <!-- 已选高级条件摘要（折叠时也能清晰看到并可单独删除） -->
+      <div v-if="activeConditions.length" class="sc-active-strip">
+        <span class="sc-chips-label">已设条件</span>
+        <div class="sc-active-tags">
+          <el-tag
+            v-for="item in activeConditions"
+            :key="item.key"
+            size="small"
+            closable
+            type="primary"
+            effect="light"
+            @close="clearCondition(item.metric, item.index)"
+          >
+            {{ item.text }}
+          </el-tag>
+        </div>
+      </div>
+
+      <!-- 第三行（可折叠）：三栏宽排自定义指标条件 -->
+      <div v-if="advancedOpen" class="sc-adv-panel">
+        <div v-for="(group, gi) in filterGroups" :key="gi" class="sc-adv-col">
+          <div class="sc-adv-col-hd">
+            <span>{{ group.emoji }}</span>
+            <span>{{ group.title }}</span>
+          </div>
+          <div class="sc-adv-col-bd">
+            <div v-for="(metric, mi) in group.metrics" :key="mi" class="sc-adv-metric">
+              <div
+                v-for="(cond, ci) in metric.conditions"
+                :key="ci"
+                class="sc-adv-row"
+              >
+                <span class="sc-adv-label" :title="metric.label">
+                  {{ ci === 0 ? metric.label : '' }}
+                </span>
+                <el-select v-model="cond.op" placeholder="符号" class="sc-op-select" clearable>
+                  <el-option v-for="op in OP_OPTIONS" :key="op.value" :label="op.label" :value="op.value" />
+                </el-select>
+                <el-input-number
+                  v-model="cond.value"
+                  :controls="false"
+                  placeholder="数值"
+                  class="sc-val-input"
+                  @keyup.enter="runScreener(true)"
+                />
+                <el-button
+                  v-if="ci === metric.conditions.length - 1"
+                  class="sc-cond-btn"
+                  title="追加同指标条件"
+                  @click="addCondition(metric)"
+                >+</el-button>
+                <el-button
+                  v-else
+                  class="sc-cond-btn sc-cond-btn--rem"
+                  title="删除该条件"
+                  @click="removeCondition(metric, ci)"
+                >×</el-button>
               </div>
             </div>
           </div>
         </div>
-
-      </div>
-
-      <!-- 底部操作 -->
-      <div class="sc-sidebar-ft">
-        <el-button
-          type="primary"
-          style="width:100%"
-          :loading="loading"
-          :icon="Search"
-          @click="runScreener(true)"
-        >开始筛选</el-button>
       </div>
     </div>
 
-    <!-- ── 右侧结果区 ─────────────────────────────────────── -->
+    <!-- ── 全宽结果表格区 ─────────────────────────────────────── -->
     <div ref="resultCardRef" class="sc-result-card art-card">
       <div class="sc-result-header">
         <div style="display:flex;align-items:center;gap:10px">
@@ -172,7 +180,7 @@
         type="warning"
         :closable="false"
         show-icon
-        style="margin: 0 14px 10px"
+        style="margin: 10px 16px 0"
         title="尾盘一夜持股执行纪律（14:30 后筛选）：涨幅 3%–5% · 量比 >1 · 换手 5%–10% · 流通市值 50–200 亿；请结合「分时均线校验」确认股价站稳均线上方且台阶式放量，次日开盘 30 分钟内无论盈亏纪律离场。"
       />
       <el-alert
@@ -180,7 +188,7 @@
         type="info"
         :closable="false"
         show-icon
-        style="margin: 0 14px 10px"
+        style="margin: 10px 16px 0"
         title="CAN SLIM 动量预设：筛选最新报告期扣非/净利同比 ≥25%、当日涨幅 ≥2%、量比 ≥1.2 且市盈率为正的 A 股强势成长标的。"
       />
 
@@ -193,7 +201,7 @@
         @row-click="openDetail"
         @sort-change="handleSortChange"
       >
-        <el-table-column prop="ts_code" label="股票代码" width="106">
+        <el-table-column prop="ts_code" label="股票代码" width="114">
           <template #default="{ row }">
             <el-link
               type="primary"
@@ -202,7 +210,7 @@
             >{{ row.ts_code }}</el-link>
           </template>
         </el-table-column>
-        <el-table-column prop="name" label="股票名称" min-width="96" show-overflow-tooltip />
+        <el-table-column prop="name" label="股票名称" min-width="102" show-overflow-tooltip />
         <el-table-column v-if="Object.keys(minuteStatusMap).length" label="分时均线" width="104" align="center">
           <template #default="{ row }">
             <el-tag
@@ -215,21 +223,21 @@
             <span v-else class="text-g-400">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="industry" label="行业" min-width="76" show-overflow-tooltip />
-        <el-table-column prop="market" label="板块" min-width="64" show-overflow-tooltip />
-        <el-table-column prop="close" label="收盘价" min-width="80" align="right" sortable="custom">
+        <el-table-column prop="industry" label="行业" min-width="84" show-overflow-tooltip />
+        <el-table-column prop="market" label="板块" min-width="70" show-overflow-tooltip />
+        <el-table-column prop="close" label="收盘价" min-width="84" align="right" sortable="custom">
           <template #default="{ row }">{{ fmtN(row.close) }}</template>
         </el-table-column>
-        <el-table-column prop="pe_ttm" label="PE(TTM)" min-width="92" align="right" sortable="custom">
+        <el-table-column prop="pe_ttm" label="PE(TTM)" min-width="94" align="right" sortable="custom">
           <template #default="{ row }">{{ fmtN(row.pe_ttm) }}</template>
         </el-table-column>
-        <el-table-column prop="pb" label="PB" min-width="68" align="right" sortable="custom">
+        <el-table-column prop="pb" label="PB" min-width="70" align="right" sortable="custom">
           <template #default="{ row }">{{ fmtN(row.pb) }}</template>
         </el-table-column>
-        <el-table-column prop="vol" label="成交量(手)" min-width="98" align="right" sortable="custom">
+        <el-table-column prop="vol" label="成交量(手)" min-width="106" align="right" sortable="custom">
           <template #default="{ row }">{{ row.vol != null ? Math.round(row.vol).toLocaleString() : '—' }}</template>
         </el-table-column>
-        <el-table-column prop="volume_ratio" label="量比" min-width="72" align="right" sortable="custom">
+        <el-table-column prop="volume_ratio" label="量比" min-width="74" align="right" sortable="custom">
           <template #default="{ row }">{{ fmtN(row.volume_ratio) }}</template>
         </el-table-column>
         <el-table-column prop="turnover_rate" label="换手率(%)" min-width="104" align="right" sortable="custom">
@@ -242,10 +250,10 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="total_mv" label="总市值(亿)" min-width="106" align="right" sortable="custom">
+        <el-table-column prop="total_mv" label="总市值(亿)" min-width="108" align="right" sortable="custom">
           <template #default="{ row }">{{ fmtMv(row.total_mv) }}</template>
         </el-table-column>
-        <el-table-column prop="circ_mv" label="流通市值(亿)" min-width="112" align="right" sortable="custom">
+        <el-table-column prop="circ_mv" label="流通市值(亿)" min-width="114" align="right" sortable="custom">
           <template #default="{ row }">{{ fmtMv(row.circ_mv) }}</template>
         </el-table-column>
       </el-table>
@@ -309,7 +317,7 @@
 <script setup lang="ts">
   import { ref, reactive, computed, onMounted } from 'vue'
   import { useRouter } from 'vue-router'
-  import { Search } from '@element-plus/icons-vue'
+  import { Search, ArrowUp, ArrowDown } from '@element-plus/icons-vue'
   import {
     fetchCustomSignals,
     fetchScreenerResult,
@@ -324,6 +332,8 @@
   const router = useRouter()
 
   defineOptions({ name: 'Screener' })
+
+  const advancedOpen = ref(false)
 
   // ── 行业列表 & 自定义信号 ─────────────────────────────────
   const industryList = ref<string[]>([])
@@ -349,7 +359,7 @@
     { label: 'CAN SLIM动量', value: 'canslim_momentum' },
   ]
 
-  // ── 自定义筛选分组 ────────────────────────────────────────
+  // ── 自定义筛选分组（市值统一以「亿」输入，提交时换算万元） ──
   const OP_OPTIONS = [
     { label: '<',  value: 'lt'  },
     { label: '>',  value: 'gt'  },
@@ -358,34 +368,38 @@
     { label: '=',  value: 'eq'  },
   ]
 
+  const OP_SYMBOL: Record<string, string> = {
+    lt: '<', gt: '>', lte: '≤', gte: '≥', eq: '=',
+  }
+
   interface ConditionItem { op: string; value: number | null }
-  interface MetricItem    { label: string; field: string; conditions: ConditionItem[] }
-  interface GroupItem     { title: string; emoji: string; open: boolean; metrics: MetricItem[] }
+  interface MetricItem    { label: string; field: string; multiplier?: number; conditions: ConditionItem[] }
+  interface GroupItem     { title: string; emoji: string; metrics: MetricItem[] }
 
   const filterGroups = reactive<GroupItem[]>([
     {
-      title: '估值指标', emoji: '💰', open: true,
+      title: '估值与市值', emoji: '💰',
       metrics: [
-        { label: 'PE(TTM)',      field: 'pe_ttm',   conditions: [{ op: '', value: null }] },
-        { label: 'PB',           field: 'pb',       conditions: [{ op: '', value: null }] },
-        { label: '总市值(万元)',   field: 'total_mv', conditions: [{ op: '', value: null }] },
-        { label: '流通市值(万元)', field: 'circ_mv',  conditions: [{ op: '', value: null }] },
+        { label: 'PE(TTM)',     field: 'pe_ttm',   conditions: [{ op: '', value: null }] },
+        { label: 'PB',          field: 'pb',       conditions: [{ op: '', value: null }] },
+        { label: '总市值(亿)',   field: 'total_mv', multiplier: 10000, conditions: [{ op: '', value: null }] },
+        { label: '流通市值(亿)', field: 'circ_mv',  multiplier: 10000, conditions: [{ op: '', value: null }] },
       ]
     },
     {
-      title: '价格与涨幅', emoji: '📈', open: true,
+      title: '价格与涨跌幅', emoji: '📈',
       metrics: [
-        { label: '收盘价(元)',    field: 'close',         conditions: [{ op: '', value: null }] },
-        { label: '涨跌幅(%)',    field: 'pct_chg',       conditions: [{ op: '', value: null }] },
+        { label: '收盘价(元)', field: 'close',   conditions: [{ op: '', value: null }] },
+        { label: '涨跌幅(%)', field: 'pct_chg', conditions: [{ op: '', value: null }] },
       ]
     },
     {
-      title: '成交与流动性', emoji: '📊', open: true,
+      title: '成交与流动性', emoji: '📊',
       metrics: [
+        { label: '换手率(%)',    field: 'turnover_rate', conditions: [{ op: '', value: null }] },
+        { label: '量比',         field: 'volume_ratio',  conditions: [{ op: '', value: null }] },
         { label: '成交量(手)',   field: 'vol',           conditions: [{ op: '', value: null }] },
         { label: '成交额(千元)', field: 'amount',        conditions: [{ op: '', value: null }] },
-        { label: '换手率(%)',    field: 'turnover_rate', conditions: [{ op: '', value: null }] },
-        { label: '量比',        field: 'volume_ratio',  conditions: [{ op: '', value: null }] },
       ]
     },
   ])
@@ -397,6 +411,36 @@
   function removeCondition(metric: MetricItem, idx: number) {
     metric.conditions.splice(idx, 1)
   }
+
+  function clearCondition(metric: MetricItem, idx: number) {
+    if (metric.conditions.length > 1) {
+      metric.conditions.splice(idx, 1)
+    } else {
+      metric.conditions[0].op = ''
+      metric.conditions[0].value = null
+    }
+    page.value = 1
+    runScreener()
+  }
+
+  const activeConditions = computed(() => {
+    const list: { key: string; text: string; metric: MetricItem; index: number }[] = []
+    for (const group of filterGroups) {
+      for (const metric of group.metrics) {
+        metric.conditions.forEach((cond, idx) => {
+          if (cond.op && cond.value !== null) {
+            list.push({
+              key: `${metric.field}_${idx}`,
+              text: `${metric.label} ${OP_SYMBOL[cond.op] || cond.op} ${cond.value}`,
+              metric,
+              index: idx,
+            })
+          }
+        })
+      }
+    }
+    return list
+  })
 
   // ── 筛选状态 ──────────────────────────────────────────────
   const fs = reactive({
@@ -413,12 +457,16 @@
     const i = fs.presets.indexOf(val)
     if (i >= 0) fs.presets.splice(i, 1)
     else fs.presets.push(val)
+    page.value = 1
+    runScreener()
   }
 
   function toggleCustomSignal(id: number) {
     const i = fs.custom_signal_ids.indexOf(id)
     if (i >= 0) fs.custom_signal_ids.splice(i, 1)
     else fs.custom_signal_ids.push(id)
+    page.value = 1
+    runScreener()
   }
 
   function resetFilters() {
@@ -431,7 +479,8 @@
         metric.conditions = [{ op: '', value: null }]
       }
     }
-    tableData.value = []; total.value = 0
+    page.value = 1
+    runScreener()
   }
 
   // ── 筛选执行 ──────────────────────────────────────────────
@@ -502,21 +551,23 @@
     minuteStatusMap.value = {}
     const t0 = Date.now()
     try {
-      // 构建 filters 数组
       const filters: import('@/api/quant').ScreenerFilter[] = []
 
-      // 自定义筛选条件
       for (const group of filterGroups) {
         for (const metric of group.metrics) {
+          const scale = metric.multiplier ?? 1
           for (const cond of metric.conditions) {
             if (cond.op && cond.value !== null) {
-              filters.push({ field: metric.field, op: cond.op as any, value: cond.value })
+              filters.push({
+                field: metric.field,
+                op: cond.op as any,
+                value: cond.value * scale,
+              })
             }
           }
         }
       }
 
-      // 市値范围（下拉）
       const add = (field: string, op: 'gte' | 'lte', val: number | null) => {
         if (val !== null) filters.push({ field, op, value: val })
       }
@@ -608,100 +659,100 @@
 </script>
 
 <style scoped lang="scss">
-/* ── 整体布局（左右）──────────────────────────────────────────── */
-.sc-layout {
+/* ── 整体布局（上筛选 + 下全宽表） ──────────────────────────── */
+.sc-page {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  flex-direction: column;
+  gap: 12px;
   padding: 16px;
-  height: 100%;
-  min-height: 0;
   box-sizing: border-box;
 }
 
-/* ── 左侧筛选栏 ────────────────────────────────────────── */
-.sc-sidebar {
-  width: 288px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-self: flex-start;
-  position: sticky;
-  top: 12px;
-  max-height: calc(100vh - 96px);
-  overflow: hidden;
+/* ── 顶部筛选工作台 ──────────────────────────────────────────── */
+.sc-filter-card {
   padding: 0;
+  overflow: hidden;
 }
 
-.sc-sidebar-hd {
+.sc-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 16px;
+  gap: 10px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.sc-toolbar-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sc-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.sc-w-kw   { width: 175px; }
+.sc-w-date { width: 155px; }
+.sc-w-mkt  { width: 118px; }
+.sc-w-ind  { width: 150px; }
+.sc-w-mv   { width: 155px; }
+
+.sc-badge-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--el-color-primary);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* ── 预设与信号条 ────────────────────────────────────────────── */
+.sc-chips-strip,
+.sc-active-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  background: var(--el-fill-color-blank);
+}
+
+.sc-active-strip {
   background: var(--el-fill-color-lighter);
 }
 
-.sc-sidebar-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--el-text-color-primary);
-  letter-spacing: 0.3px;
-}
-
-/* ── 侧栏表单元素尺寸统一 ────────────────────────────────── */
-.sc-sidebar-body :deep(.el-input__wrapper),
-.sc-sidebar-body :deep(.el-select__wrapper) {
-  box-shadow: 0 0 0 1px var(--el-border-color) inset;
-  border-radius: 6px;
-}
-
-.sc-sidebar-body :deep(.el-input__inner),
-.sc-sidebar-body :deep(.el-select__selected-item) {
-  font-size: 13px;
-}
-
-.sc-sidebar-body :deep(.el-date-editor.el-input) {
-  width: 100%;
-}
-
-.sc-sidebar-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0;
+.sc-chips-group {
   display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-height: 0;
-}
-
-.sc-sidebar-ft {
-  padding: 12px 14px;
-  border-top: 1px solid var(--el-border-color-lighter);
-  flex-shrink: 0;
-}
-
-/* ── 筛选项 ───────────────────────────────────────────── */
-.sc-sec {
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-  &:last-child { border-bottom: none; }
+  flex-wrap: wrap;
 }
 
-.sc-sec-label {
-  font-size: 11px;
+.sc-chips-label {
+  font-size: 12px;
   font-weight: 600;
-  color: var(--el-text-color-placeholder);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
 }
 
-/* ── 预设标签 chips ─────────────────────────────────── */
-.sc-preset-tags {
+.sc-preset-tags,
+.sc-active-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -733,88 +784,96 @@
   }
 }
 
-/* ── 自定义筛选分组 ─────────────────────────────────────── */
-.sc-filter-group {
+/* ── 三栏高级指标条件面板 ────────────────────────────────────── */
+.sc-adv-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(260px, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--el-fill-color-lighter);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+@media (max-width: 1120px) {
+  .sc-adv-panel {
+    grid-template-columns: repeat(2, minmax(240px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .sc-adv-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sc-adv-col {
+  background: var(--el-bg-color);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
   overflow: hidden;
-  margin-bottom: 8px;
-  &:last-child { margin-bottom: 0; }
 }
 
-.sc-filter-group-hd {
+.sc-adv-col-hd {
   display: flex;
   align-items: center;
-  padding: 9px 12px;
-  background: var(--el-fill-color-light);
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.15s;
-  &:hover { background: var(--el-fill-color); }
-}
-
-.sc-group-chev {
-  font-size: 11px;
-  color: var(--el-text-color-placeholder);
-  margin-right: 6px;
-  display: inline-block;
-  transform: rotate(-90deg);
-  transition: transform 0.2s;
-  &.open { transform: rotate(0deg); }
-}
-
-.sc-group-title {
+  gap: 6px;
+  padding: 8px 12px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--el-text-color-regular);
-  letter-spacing: 0.2px;
+  color: var(--el-text-color-primary);
+  background: var(--el-fill-color-light);
+  border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
-.sc-filter-group-bd {
+.sc-adv-col-bd {
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
-.sc-metric-block {
+.sc-adv-metric {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.sc-metric-label {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  font-weight: 500;
-}
-
-.sc-metric-row {
+.sc-adv-row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.sc-op-select {
-  width: 68px;
+.sc-adv-label {
+  width: 92px;
   flex-shrink: 0;
-  :deep(.el-select__wrapper) { min-height: 32px; padding: 0 6px; }
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-op-select {
+  width: 78px;
+  flex-shrink: 0;
+  :deep(.el-select__wrapper) { min-height: 30px; padding: 0 8px; }
 }
 
 .sc-val-input {
   flex: 1;
   min-width: 0;
-  :deep(.el-input__wrapper) { min-height: 32px; padding: 0 8px; }
+  :deep(.el-input__wrapper) { min-height: 30px; padding: 0 8px; }
   :deep(.el-input__inner)   { font-size: 13px; text-align: left; }
 }
 
 .sc-cond-btn {
   width: 28px !important;
-  height: 32px !important;
-  min-height: 32px !important;
+  height: 30px !important;
+  min-height: 30px !important;
   padding: 0 !important;
   flex-shrink: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--el-text-color-secondary) !important;
   background: var(--el-fill-color-lighter) !important;
   border-color: var(--el-border-color-light) !important;
@@ -836,19 +895,19 @@
 
 /* ── 结果卡片 ─────────────────────────────────────────────── */
 .sc-result-card {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  align-self: stretch;
 }
 .sc-result-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--el-border-color-light);
 }
 .sc-result-title {
