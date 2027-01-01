@@ -3,43 +3,45 @@
   <div class="login-page">
     <!-- 左侧蓝色渐变面板 -->
     <div class="left-panel">
-      <div class="left-brand">
-        <img class="brand-logo" :src="logoWhite" alt="logo" />
-        <span class="brand-name">泰安量化</span>
-      </div>
+      <div class="left-inner">
+        <div class="left-brand">
+          <img class="brand-logo" :src="logoWhite" alt="logo" />
+          <span class="brand-name">泰安量化</span>
+        </div>
 
-      <!-- 黄金比例上方间距 -->
-      <div class="golden-top"></div>
+        <!-- 黄金比例上方间距 -->
+        <div class="golden-top"></div>
 
-      <div class="left-hero">
-        <h1>智能量化 <span>/</span> 精准交易 <span>/</span> 稳健收益</h1>
-        <p>基于 AI 驱动的专业量化投研与交易管理平台，助力您构建高效策略体系</p>
-      </div>
+        <div class="left-hero">
+          <h1>智能量化 <span>/</span> 精准交易 <span>/</span> 稳健收益</h1>
+          <p>基于 AI 驱动的专业量化投研与交易管理平台，助力您构建高效策略体系</p>
+        </div>
 
-      <div class="feature-grid">
-        <div class="feature-card" v-for="f in features" :key="f.title">
-          <div class="f-icon">{{ f.icon }}</div>
-          <div>
-            <div class="f-title">{{ f.title }}</div>
-            <div class="f-desc">{{ f.desc }}</div>
+        <div class="feature-grid">
+          <div class="feature-card" v-for="f in features" :key="f.title">
+            <div class="f-icon">{{ f.icon }}</div>
+            <div>
+              <div class="f-title">{{ f.title }}</div>
+              <div class="f-desc">{{ f.desc }}</div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="stat-row">
-        <div class="stat" v-for="s in stats" :key="s.label">
-          <span class="stat-value">{{ s.value }}</span>
-          <span class="stat-label">{{ s.label }}</span>
+        <div class="stat-row">
+          <div class="stat" v-for="s in stats" :key="s.label">
+            <span class="stat-value">{{ s.value }}</span>
+            <span class="stat-label">{{ s.label }}</span>
+          </div>
         </div>
+
+        <!-- 黄金比下方间距 -->
+        <div class="golden-bottom"></div>
+
+        <div class="left-footer">© {{ currentYear }} TaianQuant. All Rights Reserved.</div>
       </div>
-
-      <!-- 黄金比下方间距 -->
-      <div class="golden-bottom"></div>
-
-      <div class="left-footer">© {{ currentYear }} TaianQuant. All Rights Reserved.</div>
     </div>
 
-    <!-- 右侧白色登录区 -->
+    <!-- 右侧登录区 -->
     <div class="right-panel">
       <div class="login-box">
         <div class="login-brand">
@@ -49,6 +51,7 @@
 
         <div class="login-title">
           <span>账号登录</span>
+          <p class="login-subtitle">登录进入本地 A 股量化投研与复盘工作台</p>
           <div class="title-line"></div>
         </div>
 
@@ -105,7 +108,7 @@
           </ElButton>
         </ElForm>
 
-        <div class="login-footer"></div>
+        <div class="login-footer">TaianQuant · Local-First A-Share Quant Workspace</div>
       </div>
     </div>
   </div>
@@ -263,16 +266,28 @@
 
   /* ===== 左侧蓝色渐变面板 ===== */
   .left-panel {
-    width: clamp(440px, 44%, 720px);
+    width: 46%;
+    min-width: 440px;
+    max-width: 920px;
     flex-shrink: 0;
     min-height: 100%;
-    background: linear-gradient(160deg, #2c4ecf 0%, #1a3aad 40%, #0f2580 100%);
+    background: linear-gradient(160deg, #2c4ecf 0%, #1a3aad 42%, #0f2580 100%);
     display: flex;
     flex-direction: column;
     padding: 40px 48px;
     color: #fff;
     position: relative;
     overflow: hidden;
+  }
+  .left-inner {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 1;
   }
   .left-panel::before {
     content: '';
@@ -410,17 +425,22 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 32px;
-    background: radial-gradient(circle at 80% 20%, #eef3ff 0%, #f6f8fc 50%, #ffffff 100%);
+    padding: 40px;
+    background-color: #f4f7fc;
+    background-image:
+      radial-gradient(circle at 82% 18%, rgba(72, 128, 255, 0.12) 0%, transparent 48%),
+      radial-gradient(circle at 18% 85%, rgba(44, 78, 207, 0.08) 0%, transparent 45%),
+      radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+    background-size: auto, auto, 24px 24px;
   }
 
   .login-box {
-    width: min(440px, 100%);
+    width: min(460px, 100%);
     background: #fff;
-    border: 1px solid #e8edf6;
-    border-radius: 16px;
-    padding: 40px 38px;
-    box-shadow: 0 12px 36px rgba(15, 37, 128, 0.06);
+    border: 1px solid #e4ebf5;
+    border-radius: 18px;
+    padding: 42px 40px 36px;
+    box-shadow: 0 18px 48px rgba(15, 37, 128, 0.08);
   }
 
   @media (max-width: 960px) {
@@ -439,7 +459,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
   }
   .login-logo {
     width: 32px;
@@ -455,12 +475,17 @@
   }
 
   .login-title {
-    margin-bottom: 28px;
+    margin-bottom: 26px;
   }
   .login-title span {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 600;
     color: #1a1a2e;
+  }
+  .login-subtitle {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #64748b;
   }
   .title-line {
     width: 32px;
