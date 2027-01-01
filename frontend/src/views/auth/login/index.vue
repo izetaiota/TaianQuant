@@ -249,16 +249,23 @@
 
 <style scoped>
   .login-page {
+    position: fixed;
+    inset: 0;
     display: flex;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
+    min-height: 100dvh;
     font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #f6f8fc;
   }
 
   /* ===== 左侧蓝色渐变面板 ===== */
   .left-panel {
-    width: 38%;
+    width: clamp(440px, 44%, 720px);
+    flex-shrink: 0;
+    min-height: 100%;
     background: linear-gradient(160deg, #2c4ecf 0%, #1a3aad 40%, #0f2580 100%);
     display: flex;
     flex-direction: column;
@@ -395,17 +402,37 @@
     flex-shrink: 0;
   }
 
-  /* ===== 右侧白色登录区 ===== */
+  /* ===== 右侧登录区 ===== */
   .right-panel {
     flex: 1;
+    min-width: 0;
+    min-height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fff;
+    padding: 32px;
+    background: radial-gradient(circle at 80% 20%, #eef3ff 0%, #f6f8fc 50%, #ffffff 100%);
   }
 
   .login-box {
-    width: 360px;
+    width: min(440px, 100%);
+    background: #fff;
+    border: 1px solid #e8edf6;
+    border-radius: 16px;
+    padding: 40px 38px;
+    box-shadow: 0 12px 36px rgba(15, 37, 128, 0.06);
+  }
+
+  @media (max-width: 960px) {
+    .left-panel {
+      display: none;
+    }
+    .right-panel {
+      padding: 20px;
+    }
+    .login-box {
+      padding: 32px 24px;
+    }
   }
 
   .login-brand {
